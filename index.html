@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>腹肉組織を打ち破れ！</title>
+  <title>メタボリオンを打ち破れ！</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='50'%3E%F0%9F%92%A5%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <div id="app">
@@ -19,7 +19,7 @@
       <div id="hud-top" class="hidden">
         <div class="hud-row">
           <div class="boss-meta">
-            <span class="boss-tag">腹肉組織・幹部</span>
+            <span class="boss-tag">メタボリオン・女幹部</span>
             <span id="phase-badge" class="phase-badge">PHASE 1</span>
           </div>
           <div class="audio-btns">
@@ -30,12 +30,12 @@
         <div class="hp-bar-wrap boss-hp">
           <div id="boss-hp-trail" class="hp-trail"></div>
           <div id="boss-hp-fill" class="hp-fill"></div>
-          <span id="boss-hp-text" class="hp-text">2400 / 2400</span>
+          <span id="boss-hp-text" class="hp-text">8000 / 8000</span>
         </div>
 
         <div class="player-bars">
           <div class="player-hp-col">
-            <div class="bar-label"><span>YOU</span><span id="player-hp-text">100 / 100</span></div>
+            <div class="bar-label"><span>YOU</span><span id="player-hp-text">150 / 150</span></div>
             <div class="hp-bar-wrap player-hp">
               <div id="player-hp-fill" class="hp-fill"></div>
             </div>
@@ -64,7 +64,7 @@
 
       <!-- Voice Subtitle Bar -->
       <div id="subtitle-box" class="hidden">
-        <span class="sub-speaker">お姉さん</span>
+        <span class="sub-speaker">メタボリオン・女幹部</span>
         <span id="subtitle-text"></span>
       </div>
 
@@ -92,8 +92,9 @@
       <!-- Title Overlay -->
       <div id="overlay-title" class="overlay">
         <div class="title-card">
-          <div class="title-kicker">超メタボ・アクションバトル</div>
-          <h1 class="title-main">腹肉組織を<br />打ち破れ！</h1>
+          <div class="title-kicker">悪の女幹部バトル</div>
+          <div class="title-kicker2">悪の組織「メタボリオン」</div>
+          <h1 class="title-main">メタボリオンを<br />打ち破れ！</h1>
           <p class="title-desc">
             巨大なお腹をタップ連打で攻撃！<br />
             <strong>上からビンタ</strong>はタイミングよく<strong>左右回避</strong>で自爆させろ！<br />
@@ -123,6 +124,6 @@
       </div>
     </div>
   </div>
-  <script src="game.js"></script>
+  <script src="game.js?v=3"></script>
 </body>
 </html>

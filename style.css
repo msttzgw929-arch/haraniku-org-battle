@@ -565,3 +565,29 @@ html, body {
   from { box-shadow: 0 0 6px rgba(255, 0, 110, 0.5); }
   to   { box-shadow: 0 0 18px rgba(255, 190, 11, 0.95); }
 }
+
+/* ===== v3: compact HUD + villain styling ===== */
+#hud-top { padding: calc(env(safe-area-inset-top, 0px) + 5px) 10px 10px; }
+.hud-row { margin-bottom: 3px; }
+.boss-tag { font-size: 12px; }
+.icon-btn { width: 26px; height: 26px; font-size: 13px; }
+.boss-hp { height: 16px; margin-bottom: 4px; }
+.player-bars { gap: 8px; align-items: end; }
+.bar-label { font-size: 9px; margin-bottom: 1px; line-height: 1.1; }
+.player-hp, .sp-bar { height: 9px; }
+.sub-speaker {
+  background: linear-gradient(135deg, #5b0a1e, #2a0a3d);
+  border: 1px solid rgba(255, 80, 110, 0.7);
+  color: #ffd6de;
+  letter-spacing: 0.04em;
+}
+#subtitle-box { border-color: rgba(190, 40, 80, 0.7); background: rgba(18, 8, 20, 0.86); }
+.title-kicker2 {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #ff8fa8;
+  margin-bottom: 4px;
+  text-shadow: 0 0 10px rgba(180, 20, 60, 0.8);
+}
+#warn-banner { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 176px); }

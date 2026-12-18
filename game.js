@@ -3,8 +3,8 @@
 
   const STAGE_W = 824;
   const STAGE_H = 1216;
-  const BOSS_MAX_HP = 2400;
-  const PLAYER_MAX_HP = 100;
+  const BOSS_MAX_HP = 8000;
+  const PLAYER_MAX_HP = 150;
 
   // DOM refs
   const stageWrap = document.getElementById("stage-wrap");
@@ -169,12 +169,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file);
+        const el = new Audio(info.file + "?v=3");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[key]) {
-          fetch(info.file).then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+          fetch(info.file + "?v=3").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
         }
       }
     },
@@ -663,18 +663,47 @@
     fxCanvas.height = Math.round(viewH * dpr);
     if (renderer.gl) renderer.gl.viewport(0, 0, glCanvas.width, glCanvas.height);
 
-    // Fit character stage cleanly so BOTH raised hands & her face (below top HUD) are 100% visible!
+    layoutStage();
+  }
+  // Place the character stage so the woman's head (incl. hair, breathing & upward recoil)
+  // always sits at least ~14px below the live bottom of the top HUD, on any viewport height.
+  const HEAD_TOP_V = 0.0235;      // top of her hair in sprite space (all 9 poses >= ~0.025)
+  const UP_MOTION_V = 0.042;      // max upward breathing + hit recoil
+  function layoutStage() {
     const stageAspect = STAGE_W / STAGE_H;
-    const topSafe = Math.min(82, viewH * 0.095);
-    const availH = viewH - topSafe;
-    // Scale to fit nicely: fill ~106% width on narrow phones (hands stay inside, belly looks huge!) while keeping head cleanly below HUD
-    const targetW = Math.min(viewW * 1.06, availH * stageAspect * 1.04);
-    stageRect.w = targetW;
-    stageRect.h = targetW / stageAspect;
-    stageRect.x = (viewW - stageRect.w) * 0.5;
-    stageRect.y = topSafe + Math.max(0, (availH - stageRect.h) * 0.15);
+    const wrapTop = stageWrap.getBoundingClientRect().top;
+    let topLimit = 10;
+    let bottomLimit = viewH;
+    const hudVisible = !hudTop.classList.contains("hidden");
+    const ctlVisible = !controlsDock.classList.contains("hidden");
+    if (hudVisible) {
+      const hb = hudTop.getBoundingClientRect().bottom - wrapTop;
+      if (hb > 0) topLimit = hb + 14;
+    }
+    if (ctlVisible) {
+      const ct = controlsDock.getBoundingClientRect().top - wrapTop;
+      if (ct > 0 && ct < viewH) bottomLimit = ct + 10;
+    }
+    if (!hudVisible) {
+      topLimit = Math.max(8, viewH * 0.01);
+      bottomLimit = viewH;
+    }
+    const anchorV = HEAD_TOP_V - UP_MOTION_V;
+    const avail = Math.max(120, bottomLimit - topLimit);
+    let dh = avail / (1.0 - anchorV);
+    let dw = dh * stageAspect;
+    const maxW = viewW * (hudVisible ? 1.08 : 1.0);
+    if (dw > maxW) { dw = maxW; dh = dw / stageAspect; }
+    stageRect.w = dw;
+    stageRect.h = dh;
+    stageRect.x = (viewW - dw) * 0.5;
+    stageRect.y = topLimit - anchorV * dh;
+    window.__layout = { topLimit, bottomLimit, headTop: stageRect.y + HEAD_TOP_V * dh, headTopRecoiled: stageRect.y + anchorV * dh, stageRect: Object.assign({}, stageRect) };
   }
   window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", () => setTimeout(resize, 250));
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
+
 
   function stageToClipScale() {
     const sx = stageRect.w / viewW;
@@ -725,7 +754,7 @@
 
   function spawnHitFX(u, v, dmg, isCrit = false, label = null) {
     const p = stageUVToCanvas(u, v);
-    state.rings.push({ x: p.x, y: p.y, r: 10, maxR: isCrit ? 95 : 62, life: 1.0, color: isCrit ? "#ffe066" : "#ff85b3" });
+    state.rings.push({ x: p.x, y: p.y, r: 10, maxR: isCrit ? 95 : 62, life: 1.0, color: isCrit ? "#ff2a3c" : "#ffd166" });
     const count = isCrit ? 16 : 9;
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
@@ -765,7 +794,7 @@
     const pPct = Math.max(0, (state.playerHp / PLAYER_MAX_HP) * 100);
     playerHpFill.style.width = pPct + "%";
     playerHpText.textContent = `${Math.ceil(state.playerHp)} / ${PLAYER_MAX_HP}`;
-    playerHpWrap.classList.toggle("low", state.playerHp <= 30);
+    playerHpWrap.classList.toggle("low", state.playerHp <= 45);
 
     const spPct = Math.min(100, Math.floor(state.sp));
     spFill.style.width = spPct + "%";
@@ -861,10 +890,11 @@
         clearWarningUI();
         state.selfSlaps++;
         state.sp = Math.min(100, state.sp + 24);
+        state.playerHp = Math.min(PLAYER_MAX_HP, state.playerHp + 10);
         state.counterTimer = 2.6;
 
         // Boss slams her OWN giant belly!
-        const selfDmg = 140 + (state.bossPhase - 1) * 25;
+        const selfDmg = 320 + (state.bossPhase - 1) * 60;
         state.bossHp = Math.max(0, state.bossHp - selfDmg);
         state.bossPose = atk.type === "slap_left" ? "boss_self_slap_right" : "boss_self_slap_left";
         state.bossPoseTimer = 0.85;
@@ -921,6 +951,7 @@
     clearWarningUI();
 
     state.guardsOk++;
+    if (isJust) state.playerHp = Math.min(PLAYER_MAX_HP, state.playerHp + 10);
     const chipDmg = isJust ? 4 : 8;
     state.playerHp = Math.max(1, state.playerHp - chipDmg);
     state.sp = Math.min(100, state.sp + (isJust ? 22 : 12));
@@ -1029,16 +1060,16 @@
       return;
     }
     const ratio = state.bossHp / BOSS_MAX_HP;
-    if (state.bossPhase === 1 && ratio <= 0.50) {
+    if (state.bossPhase === 1 && ratio <= 0.60) {
       state.bossPhase = 2;
       phaseBadge.textContent = "PHASE 2 本気";
       phaseBadge.className = "phase-badge p2";
       state.bossPose = "boss_title";
       state.bossPoseTimer = 0.9;
       state.goldFlash = 0.7;
-      spawnTextPopup(0.50, 0.36, "🔥 PHASE 2 お姉さん本気！", "#ff85b3", 1.35);
+      spawnTextPopup(0.50, 0.36, "🔥 PHASE 2 メタボリオン本気！", "#ff85b3", 1.35);
       audio.playVoice("phase2", 5);
-    } else if (state.bossPhase === 2 && ratio <= 0.20) {
+    } else if (state.bossPhase === 2 && ratio <= 0.25) {
       state.bossPhase = 3;
       phaseBadge.textContent = "FINAL!!";
       phaseBadge.className = "phase-badge p3";
@@ -1081,6 +1112,7 @@
     overlayEnd.classList.add("hidden");
     hudTop.classList.remove("hidden");
     controlsDock.classList.remove("hidden");
+    resize();
     updateHUD();
 
     audio.playVoice(Math.random() < 0.5 ? "start_1" : "start_2", 5);
@@ -1106,7 +1138,7 @@
       state.bossPose = "boss_battle";
       state.faceExpr = "dizzy";
       endKicker.textContent = "BATTLE CLEAR!";
-      endTitle.textContent = "勝利！腹肉組織を撃破！";
+      endTitle.textContent = "勝利！メタボリオンを撃破！";
       endSub.textContent = "ぷるんぷるんのお腹を攻略し、世界の平和を守った！";
       audio.playVoice("victory_1", 6);
     } else {
@@ -1114,7 +1146,7 @@
       state.faceExpr = "windup";
       endKicker.textContent = "DEFEATED...";
       endTitle.textContent = "敗北…！";
-      endSub.textContent = "お姉さんのビンタと下っ腹に押し潰されてしまった…！";
+      endSub.textContent = "メタボリオン女幹部のビンタと下っ腹に押し潰されてしまった…！";
       audio.playVoice("gameover_1", 6);
     }
     setTimeout(() => overlayEnd.classList.remove("hidden"), 900);
@@ -1143,7 +1175,7 @@
     state.jsq += state.jvsq * dt;
 
     // Gentle idle breathing sway on belly
-    const idleSway = Math.sin(state.time * 2.4) * 0.04;
+    const idleSway = Math.sin(state.time * 1.35) * 0.03;
     state.jy += (idleSway - state.jy) * dt * 1.4;
 
     // Ripple decay
@@ -1300,8 +1332,9 @@
     const shClipY = -(shakeY / viewH) * 2;
 
     // Gentle whole-body breathing motion (independent of static bg!)
-    const breathY = Math.sin(state.time * 2.1) * 0.0055;
-    const bossOffX = cx + shClipX;
+    const breathY = Math.sin(state.time * 1.15) * 0.0075;
+    const swayX = Math.sin(state.time * 0.7) * 0.0022;
+    const bossOffX = cx + shClipX + swayX * sx * 2;
     const bossOffY = cy + shClipY + (breathY + state.bodyRecoilY) * sy * 2;
 
     if (gl) {
@@ -1324,7 +1357,7 @@
       // 3. Seamless Pixel-Matched Face Expression Overlay (on boss_battle & boss_title)
       if ((state.bossPose === "boss_battle" || state.bossPose === "boss_title") && faceMeta) {
         let fKey = "face_normal";
-        if (state.mode === "victory" || (state.mode === "battle" && state.bossHp / BOSS_MAX_HP <= 0.20 && state.faceExpr === "normal")) {
+        if (state.mode === "victory" || (state.mode === "battle" && state.bossHp / BOSS_MAX_HP <= 0.25 && state.faceExpr === "normal")) {
           fKey = "face_dizzy";
         } else if (state.faceExpr !== "normal") {
           fKey = "face_" + state.faceExpr;
@@ -1449,6 +1482,18 @@
       fxCtx.restore();
     }
 
+    // Villainous menace aura (Phase 2+: dark crimson/violet vignette pulsing slowly)
+    if (state.mode === "battle" && state.bossPhase >= 2) {
+      const pulse = 0.5 + 0.5 * Math.sin(state.time * (state.bossPhase >= 3 ? 3.2 : 1.8));
+      const vg = fxCtx.createRadialGradient(viewW / 2, viewH * 0.45, Math.min(viewW, viewH) * 0.32, viewW / 2, viewH * 0.45, Math.max(viewW, viewH) * 0.78);
+      const a1 = (state.bossPhase >= 3 ? 0.42 : 0.30) + 0.12 * pulse;
+      vg.addColorStop(0, "rgba(60, 0, 30, 0)");
+      vg.addColorStop(0.7, "rgba(90, 0, 40, " + (a1 * 0.45).toFixed(3) + ")");
+      vg.addColorStop(1, "rgba(40, 0, 70, " + a1.toFixed(3) + ")");
+      fxCtx.fillStyle = vg;
+      fxCtx.fillRect(0, 0, viewW, viewH);
+    }
+
     // Screen flashes (damage red / counter gold)
     if (state.redFlash > 0.01) {
       fxCtx.fillStyle = `rgba(255, 25, 65, ${state.redFlash * 0.42})`;
@@ -1540,7 +1585,7 @@
     const [pm, fm, vm] = await Promise.all([
       fetch("assets/img/player_meta.json").then(r => r.json()),
       fetch("assets/img/face_meta.json").then(r => r.json()),
-      fetch("assets/voice/voices.json").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=3").then(r => r.json()),
     ]);
     playerMeta = pm;
     faceMeta = fm;
