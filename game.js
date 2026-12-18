@@ -130,7 +130,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=4");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=5");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -141,7 +141,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=4");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=5");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -156,7 +156,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=4";
+      const url = "assets/sfx/player_punch.mp3?v=5";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -168,7 +168,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=4";
+      const url = "assets/sfx/self_slap.mp3?v=5";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -189,7 +189,7 @@
       for (const k of keys) {
         if (this.buffers[k]) continue;
         try {
-          const resp = await fetch(voiceMeta[k].file + "?v=4");
+          const resp = await fetch(voiceMeta[k].file + "?v=5");
           const arr = await resp.arrayBuffer();
           this.buffers[k] = await this.ctx.decodeAudioData(arr);
         } catch (_) {}
@@ -227,12 +227,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=4");
+        const el = new Audio(info.file + "?v=5");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[key]) {
-          fetch(info.file + "?v=4").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+          fetch(info.file + "?v=5").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
         }
       }
     },
@@ -767,9 +767,7 @@
 
   let subtitleTimer = 0;
   function showSubtitle(text, dur = 2.6) {
-    subtitleText.textContent = text;
-    subtitleBox.classList.remove("hidden");
-    subtitleTimer = dur;
+    // v5: no in-battle subtitles; voices play as audio only
   }
 
   // ---------- Viewport & Coordinate Mapping ----------
@@ -927,7 +925,6 @@
     spText.textContent = spPct + "%";
     btnSpecial.classList.toggle("hidden", state.mode !== "battle" || spPct < 100 || state.specialRushHits > 0);
 
-    counterBanner.classList.toggle("hidden", state.counterTimer <= 0 || state.mode !== "battle");
   }
 
   // ---------- Player Actions ----------
@@ -1123,7 +1120,6 @@
     state.attack = { type, t: 0, windup: baseWu, resolved: false };
     audio.playWarning();
 
-    warnBanner.classList.remove("hidden", "thrust");
     btnDodgeL.classList.remove("highlight");
     btnDodgeR.classList.remove("highlight");
     btnGuard.classList.remove("highlight");
@@ -1131,28 +1127,23 @@
     if (type === "slap_left") {
       state.bossPose = "boss_slap_wu_left";
       state.bossPoseTimer = baseWu + 0.1;
-      warnText.textContent = "左からビンタ！右へ回避 →";
       btnDodgeR.classList.add("highlight");
       audio.playVoice("slap_wu_" + (1 + Math.floor(Math.random() * 3)), 3);
     } else if (type === "slap_right") {
       state.bossPose = "boss_slap_wu_right";
       state.bossPoseTimer = baseWu + 0.1;
-      warnText.textContent = "← 右からビンタ！左へ回避";
       btnDodgeL.classList.add("highlight");
       audio.playVoice("slap_wu_" + (1 + Math.floor(Math.random() * 3)), 3);
     } else {
       state.bossPose = "boss_battle";
       state.faceExpr = "windup";
       state.faceTimer = baseWu + 0.2;
-      warnBanner.classList.add("thrust");
-      warnText.textContent = "下っ腹突き出し！タイミングよくガード！";
       btnGuard.classList.add("highlight");
       audio.playVoice(Math.random() < 0.5 ? "thrust_wu_1" : "thrust_wu_2", 3);
     }
   }
 
   function clearWarningUI() {
-    warnBanner.classList.add("hidden");
     btnDodgeL.classList.remove("highlight");
     btnDodgeR.classList.remove("highlight");
     btnGuard.classList.remove("highlight");
@@ -1286,13 +1277,6 @@
     }
 
     // Subtitle timer
-    if (state.mode === "victory" && !subtitleBox.classList.contains("hidden")) {
-      subtitleBox.classList.add("hidden");
-    }
-    if (subtitleTimer > 0) {
-      subtitleTimer -= dt;
-      if (subtitleTimer <= 0) subtitleBox.classList.add("hidden");
-    }
 
     // Damped spring-mass belly physics (puni/boing!)
     const kY = 190, cY = 8.8;
@@ -1661,7 +1645,8 @@
     }
     fxCtx.globalAlpha = 1;
 
-    // Floating damage & action popups
+    // v5: floating text popups removed (text-free battle view)
+    if (false) {
     fxCtx.textAlign = "center";
     fxCtx.textBaseline = "middle";
     for (const pop of state.popups) {
@@ -1675,6 +1660,7 @@
       fxCtx.fillStyle = pop.color;
       fxCtx.fillText(pop.text, pop.x, pop.y);
       fxCtx.restore();
+    }
     }
 
     // Villainous menace aura (Phase 2+: dark crimson/violet vignette pulsing slowly)
@@ -1780,7 +1766,7 @@
     const [pm, fm, vm] = await Promise.all([
       fetch("assets/img/player_meta.json").then(r => r.json()),
       fetch("assets/img/face_meta.json").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=4").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=5").then(r => r.json()),
     ]);
     playerMeta = pm;
     faceMeta = fm;
@@ -1798,7 +1784,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=4";
+      img.src = url + "?v=5";
     })));
 
     loadStatus.textContent = "準備完了！タップして音声ONでバトル開始！";
