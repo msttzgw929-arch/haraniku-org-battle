@@ -132,7 +132,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=7");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=8");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -143,7 +143,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=7");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=8");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -158,7 +158,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=7";
+      const url = "assets/sfx/player_punch.mp3?v=8";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -170,7 +170,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=7";
+      const url = "assets/sfx/self_slap.mp3?v=8";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -191,7 +191,7 @@
       for (const k of keys) {
         if (this.buffers[k]) continue;
         try {
-          const resp = await fetch(voiceMeta[k].file + "?v=7");
+          const resp = await fetch(voiceMeta[k].file + "?v=8");
           const arr = await resp.arrayBuffer();
           this.buffers[k] = await this.ctx.decodeAudioData(arr);
         } catch (_) {}
@@ -229,12 +229,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=7");
+        const el = new Audio(info.file + "?v=8");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[key]) {
-          fetch(info.file + "?v=7").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+          fetch(info.file + "?v=8").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
         }
       }
     },
@@ -1254,16 +1254,16 @@
       state.koFlash = 1.0;
       state.koTime = 0;
       hudTop.classList.add("hidden");
-      endKicker.textContent = "BATTLE CLEAR!";
-      endTitle.textContent = "勝利！メタボリオンを撃破！";
-      endSub.textContent = "ぷるんぷるんのお腹を攻略し、世界の平和を守った！";
+      endKicker.textContent = "STAGE 1 CLEAR!";
+      endTitle.textContent = "幹部・ミサを撃破！";
+      endSub.textContent = "メタボリオン壊滅への第一歩を切り拓いた！";
       audio.playVoice("victory_1", 6);
     } else {
       state.bossPose = "boss_title";
       state.faceExpr = "windup";
       endKicker.textContent = "DEFEATED...";
       endTitle.textContent = "敗北…！";
-      endSub.textContent = "メタボリオン女幹部のビンタと下っ腹に押し潰されてしまった…！";
+      endSub.textContent = "メタボリオン幹部・ミサのビンタと下っ腹に押し潰されてしまった…！";
       audio.playVoice("gameover_1", 6);
     }
     setTimeout(() => overlayEnd.classList.remove("hidden"), victory ? 1200 : 900);
@@ -1737,7 +1737,50 @@
   btnGuard.addEventListener("pointerdown", (e) => { e.stopPropagation(); audio.unlock(); doGuard(); });
   btnSpecial.addEventListener("pointerdown", (e) => { e.stopPropagation(); audio.unlock(); doSpecialRush(); });
 
-  btnStart.addEventListener("click", () => startBattle());
+  // ---------- v8: Opening story ----------
+  const overlayStory = document.getElementById("overlay-story");
+  const btnQuick = document.getElementById("btn-quick");
+  const btnStory = document.getElementById("btn-story");
+  const btnStoryNext = document.getElementById("btn-story-next");
+  const btnStorySkip = document.getElementById("btn-story-skip");
+  const storySlides = Array.from(document.querySelectorAll(".story-slide"));
+  const storyDots = Array.from(document.querySelectorAll(".story-dots span"));
+  let storyIdx = 0;
+  let storyFromTitle = true;
+
+  function showStorySlide(i) {
+    storyIdx = i;
+    overlayStory.dataset.slide = String(i);
+    storySlides.forEach((el, k) => el.classList.toggle("active", k === i));
+    storyDots.forEach((el, k) => el.classList.toggle("on", k === i));
+    btnStoryNext.textContent = i === storySlides.length - 1 ? (storyFromTitle ? "ミサに挑む！" : "タイトルへ戻る") : "次へ ▶";
+  }
+  function openStory(fromTitle) {
+    if (btnStart.disabled) return;
+    audio.unlock();
+    storyFromTitle = fromTitle;
+    overlayTitle.classList.add("hidden");
+    overlayEnd.classList.add("hidden");
+    overlayStory.classList.remove("hidden");
+    state.mode = "story";
+    showStorySlide(0);
+  }
+  function closeStory() {
+    overlayStory.classList.add("hidden");
+    if (storyFromTitle) { startBattle(); return; }
+    state.mode = "title";
+    overlayTitle.classList.remove("hidden");
+  }
+  function storyAdvance() {
+    if (storyIdx < storySlides.length - 1) showStorySlide(storyIdx + 1);
+    else closeStory();
+  }
+  btnStoryNext.addEventListener("click", (e) => { e.stopPropagation(); storyAdvance(); });
+  btnStorySkip.addEventListener("click", (e) => { e.stopPropagation(); closeStory(); });
+  overlayStory.addEventListener("click", () => storyAdvance());
+  btnStory.addEventListener("click", () => openStory(true));
+  btnQuick.addEventListener("click", () => startBattle());
+  btnStart.addEventListener("click", () => openStory(true));
   btnRetry.addEventListener("click", () => startBattle());
 
   btnBgm.addEventListener("click", () => {
@@ -1756,7 +1799,7 @@
   window.addEventListener("keydown", (e) => {
     if (state.mode !== "battle") {
       if (e.code === "Space" || e.code === "Enter") {
-        if (!btnStart.disabled && state.mode === "title") startBattle();
+        if (!btnStart.disabled && state.mode === "title") openStory(true);
       }
       return;
     }
@@ -1770,13 +1813,15 @@
   // ---------- Boot & Asset Loading ----------
   async function boot() {
     btnStart.disabled = true;
+    btnQuick.disabled = true;
+    btnStory.disabled = true;
     resize();
     renderer.init();
 
     const [pm, fm, vm] = await Promise.all([
-      fetch("assets/img/player_meta.json?v=7").then(r => r.json()),
-      fetch("assets/img/face_meta.json?v=7").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=7").then(r => r.json()),
+      fetch("assets/img/player_meta.json?v=8").then(r => r.json()),
+      fetch("assets/img/face_meta.json?v=8").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=8").then(r => r.json()),
     ]);
     playerMeta = pm;
     faceMeta = fm;
@@ -1794,11 +1839,13 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=7";
+      img.src = url + "?v=8";
     })));
 
     loadStatus.textContent = "準備完了！タップして音声ONでバトル開始！";
     btnStart.disabled = false;
+    btnQuick.disabled = false;
+    btnStory.disabled = false;
     requestAnimationFrame(loop);
   }
 

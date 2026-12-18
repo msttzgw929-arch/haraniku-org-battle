@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>メタボリオンを打ち破れ！</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='50'%3E%F0%9F%92%A5%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <div id="app">
@@ -19,7 +19,7 @@
       <div id="hud-top" class="hidden">
         <div class="hud-row">
           <div class="boss-meta">
-            <span class="boss-tag">メタボリオン・女幹部</span>
+            <span class="boss-tag">STAGE 1｜幹部・ミサ</span>
             <span id="phase-badge" class="phase-badge">PHASE 1</span>
           </div>
           <div class="audio-btns">
@@ -73,7 +73,7 @@
       <!-- Title Overlay -->
       <div id="overlay-title" class="overlay">
         <div class="title-card">
-          <div class="title-kicker">悪の女幹部バトル</div>
+          <div class="title-kicker">STAGE 1　メタボリオン幹部・ミサ</div>
           <div class="title-kicker2">悪の組織「メタボリオン」</div>
           <h1 class="title-main">メタボリオンを<br />打ち破れ！</h1>
           <p class="title-desc">
@@ -82,16 +82,47 @@
             <strong>下っ腹突き出し</strong>はタイミングよく<strong>両手ガード</strong>！
           </p>
           <button id="btn-start" class="primary-btn" type="button">
-            ▶ バトル開始！
+            ▶ バトル開始（ストーリーを見る）
           </button>
+          <div class="title-sub-btns">
+            <button id="btn-quick" class="secondary-btn" type="button" disabled>⚔ すぐバトル</button>
+            <button id="btn-story" class="secondary-btn" type="button" disabled>📖 ストーリー</button>
+          </div>
           <div id="load-status" class="load-status">読み込み中...</div>
+        </div>
+      </div>
+
+      <!-- Opening Story Overlay (v8) -->
+      <div id="overlay-story" class="overlay hidden" data-slide="0">
+        <button id="btn-story-skip" class="story-skip" type="button">スキップ ⏭</button>
+        <div class="story-bg" aria-hidden="true"></div>
+        <div class="story-card">
+          <div class="story-slides">
+            <section class="story-slide active" data-i="0">
+              <div class="story-kicker">PROLOGUE</div>
+              <p class="story-text">かつて平和だった世界は、突如現れた悪党組織<strong>「メタボリオン」</strong>によって一変した。彼女たちの武器は規格外の<strong>“超メタボ下っ腹”</strong>。街は制圧され、人々は巨大な下っ腹に押し潰されたり丸呑みにされたりと、世界は深刻な危機に陥っていた。</p>
+            </section>
+            <section class="story-slide" data-i="1">
+              <div class="story-kicker">立ち上がる青年</div>
+              <p class="story-text">誰もが恐怖に震える中、ひとりの青年が決心する。<span class="story-quote">「このまま好き勝手にはさせない。俺が必ず、『メタボリオン』を壊滅させてみせる！」</span>鍛え上げた拳と俊敏な動きだけを頼りに、青年は単身で組織の拠点へ乗り込んだ。</p>
+            </section>
+            <section class="story-slide" data-i="2">
+              <div class="story-kicker">STAGE 1：幹部・ミサ</div>
+              <p class="story-text">最初に立ちはだかったのは、メタボリオン幹部のひとり<strong>「ミサ」</strong>。幹部の中では一番弱い立ち位置でありながらプライドは人一倍高く、一般人を圧倒する超メタボ下っ腹の持ち主。青年を「雑魚」と見下し、自ら捻り潰そうと迫ってくる――！</p>
+            </section>
+          </div>
+          <div class="story-foot">
+            <div class="story-dots"><span class="on"></span><span></span><span></span></div>
+            <button id="btn-story-next" class="primary-btn" type="button">次へ ▶</button>
+            <div class="story-hint">タップで進む</div>
+          </div>
         </div>
       </div>
 
       <!-- Victory / Game Over Overlay -->
       <div id="overlay-end" class="overlay hidden">
         <div class="end-card">
-          <div id="end-kicker" class="title-kicker">BATTLE CLEAR!</div>
+          <div id="end-kicker" class="title-kicker">STAGE 1 CLEAR!</div>
           <h2 id="end-title" class="end-title">勝利！</h2>
           <p id="end-sub" class="end-sub"></p>
           <div class="stats-grid">
@@ -105,6 +136,6 @@
       </div>
     </div>
   </div>
-  <script src="game.js?v=7"></script>
+  <script src="game.js?v=8"></script>
 </body>
 </html>
