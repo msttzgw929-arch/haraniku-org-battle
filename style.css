@@ -633,7 +633,7 @@ html, body {
 }
 #overlay-story .story-bg {
   position: absolute; inset: 0; opacity: 0;
-  background: url("assets/img/boss_title.png?v=11") center 8% / cover no-repeat;
+  background: url("assets/img/boss_title.png?v=12") center 8% / cover no-repeat;
   transition: opacity 0.5s ease; pointer-events: none;
 }
 

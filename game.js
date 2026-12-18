@@ -132,7 +132,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=11");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=12");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -143,7 +143,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=11");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=12");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -158,7 +158,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=11";
+      const url = "assets/sfx/player_punch.mp3?v=12";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -170,7 +170,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=11";
+      const url = "assets/sfx/self_slap.mp3?v=12";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -191,7 +191,7 @@
       for (const k of keys) {
         if (this.buffers[k]) continue;
         try {
-          const resp = await fetch(voiceMeta[k].file + "?v=11");
+          const resp = await fetch(voiceMeta[k].file + "?v=12");
           const arr = await resp.arrayBuffer();
           this.buffers[k] = await this.ctx.decodeAudioData(arr);
         } catch (_) {}
@@ -229,12 +229,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=11");
+        const el = new Audio(info.file + "?v=12");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[key]) {
-          fetch(info.file + "?v=11").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+          fetch(info.file + "?v=12").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
         }
       }
     },
@@ -795,6 +795,9 @@
   // always sits at least ~14px below the live bottom of the top HUD, on any viewport height.
   const HEAD_TOP_V = 0.0235;      // top of her hair in sprite space (all 9 poses >= ~0.025)
   const UP_MOTION_V = 0.042;      // max upward breathing + hit recoil
+  const REST_GAP = 16;            // v12: resting head gap below HUD in battle (px)
+  const UP_BATTLE_V = 0.0225;     // v12: breathing 0.0075 + capped recoil 0.015
+  let battleLayout = false;
   function layoutStage() {
     const stageAspect = STAGE_W / STAGE_H;
     const wrapTop = stageWrap.getBoundingClientRect().top;
@@ -802,6 +805,7 @@
     let bottomLimit = viewH;
     const hudVisible = !hudTop.classList.contains("hidden");
     const ctlVisible = !controlsDock.classList.contains("hidden");
+    battleLayout = hudVisible && ctlVisible;
     if (hudVisible) {
       const hb = hudTop.getBoundingClientRect().bottom - wrapTop;
       if (hb > 0) topLimit = hb + 14;
@@ -826,6 +830,18 @@
       const targetW = viewW * 0.97;
       if (dw < targetW) { dw = targetW; dh = dw / stageAspect; }
       if (dw > viewW) { dw = viewW; dh = dw / stageAspect; }
+    }
+    if (hudVisible && ctlVisible) {
+      // v12: lift the whole stage so the resting head sits ~16px below the HUD bottom.
+      // Upward breathing + recoil is capped at UP_BATTLE_V, so the highest head stays >= ~3px below the HUD.
+      const ct = controlsDock.getBoundingClientRect().top - wrapTop;
+      const hb = topLimit - 14;
+      stageRect.w = dw;
+      stageRect.h = dh;
+      stageRect.x = (viewW - dw) * 0.5;
+      stageRect.y = hb + REST_GAP - HEAD_TOP_V * dh;
+      window.__layout = { hudBottom: hb, ctlTop: ct, headTop: stageRect.y + HEAD_TOP_V * dh, headTopMaxUp: stageRect.y + (HEAD_TOP_V - UP_BATTLE_V) * dh, stageBottom: stageRect.y + dh, stageRect: Object.assign({}, stageRect) };
+      return;
     }
     stageRect.w = dw;
     stageRect.h = dh;
@@ -882,7 +898,7 @@
     state.jvsq += 15.0 * power;
     state.ripAmp = Math.min(1.6, state.ripAmp + 0.85 * power);
     state.ripPhase = 0;
-    state.bodyRecoilY = Math.min(0.032, state.bodyRecoilY + 0.012 * power);
+    state.bodyRecoilY = Math.min(battleLayout ? 0.015 : 0.032, state.bodyRecoilY + 0.012 * power);
   }
 
   function spawnHitFX(u, v, dmg, isCrit = false, label = null) {
@@ -1680,6 +1696,18 @@
     }
     }
 
+    // v12: tall screens — if the stage ends above the bottom buttons, continue the lowest skirt /
+    // player rows straight down behind the buttons so no cut-off edge shows.
+    if (battleLayout && state.mode !== "victory") {
+      const sb = stageRect.y + stageRect.h;
+      const ct = controlsDock.getBoundingClientRect().top - stageWrap.getBoundingClientRect().top;
+      if (sb < ct + 8) {
+        const srcY = sb - 22;
+        const dstBottom = Math.min(viewH, ct + 18);
+        fxCtx.drawImage(glCanvas, 0, Math.round(srcY * dpr), glCanvas.width, Math.max(1, Math.round(dpr)), 0, srcY, viewW, dstBottom - srcY);
+      }
+    }
+
     // Villainous menace aura (Phase 2+: dark crimson/violet vignette pulsing slowly)
     if (state.mode === "battle" && state.bossPhase >= 2) {
       const pulse = 0.5 + 0.5 * Math.sin(state.time * (state.bossPhase >= 3 ? 3.2 : 1.8));
@@ -1764,7 +1792,7 @@
     btnStoryNext.textContent = i === storySlides.length - 1 ? (storyFromTitle ? "ミサに挑む！" : "タイトルへ戻る") : "次へ ▶";
   }
   // v9: preload Misa story cuts so they never flash white
-  [1, 2, 3, 4].forEach((n) => { const im = new Image(); im.src = "assets/img/story_misa_" + n + ".jpg?v=11"; if (im.decode) im.decode().catch(() => {}); });
+  [1, 2, 3, 4].forEach((n) => { const im = new Image(); im.src = "assets/img/story_misa_" + n + ".jpg?v=12"; if (im.decode) im.decode().catch(() => {}); });
   function openStory(fromTitle) {
     if (btnStart.disabled) return;
     audio.unlock();
@@ -1830,9 +1858,9 @@
     renderer.init();
 
     const [pm, fm, vm] = await Promise.all([
-      fetch("assets/img/player_meta.json?v=11").then(r => r.json()),
-      fetch("assets/img/face_meta.json?v=11").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=11").then(r => r.json()),
+      fetch("assets/img/player_meta.json?v=12").then(r => r.json()),
+      fetch("assets/img/face_meta.json?v=12").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=12").then(r => r.json()),
     ]);
     playerMeta = pm;
     faceMeta = fm;
@@ -1850,7 +1878,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=11";
+      img.src = url + "?v=12";
     })));
 
     loadStatus.textContent = "準備完了！タップして音声ONでバトル開始！";
