@@ -25,8 +25,6 @@
 
   const warnBanner = document.getElementById("warn-banner");
   const warnText = document.getElementById("warn-text");
-  const comboWrap = document.getElementById("combo-wrap");
-  const comboNum = document.getElementById("combo-num");
   const counterBanner = document.getElementById("counter-banner");
   const subtitleBox = document.getElementById("subtitle-box");
   const subtitleText = document.getElementById("subtitle-text");
@@ -64,6 +62,7 @@
     boss_self_slap_right: "assets/img/boss_self_slap_right.png",
     boss_slap_wu_right: "assets/img/boss_slap_wu_right.png",
     boss_self_slap_left: "assets/img/boss_self_slap_left.png",
+    boss_defeated: "assets/img/boss_defeated.jpg",
     player_idle: "assets/img/player.png",
     player_right: "assets/img/player_punch_right.png",
     player_left: "assets/img/player_punch_left.png",
@@ -93,6 +92,12 @@
     sfxEnabled: true,
     bgmEnabled: true,
     buffers: {},
+    selfSlapBuf: null,
+    selfSlapEl: null,
+    selfSlapLoading: false,
+    punchBuf: null,
+    punchEl: null,
+    punchLoading: false,
     currentVoiceSrc: null,
     currentVoiceEnd: 0,
     voicePriority: 0,
@@ -121,7 +126,60 @@
         s.start(0);
         this.unlocked = true;
         this.preloadVoices();
+        this.preloadSelfSlap();
+        this.preloadPunch();
       }
+      if (!this.punchEl) {
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=4");
+        this.punchEl.preload = "auto";
+      }
+      if (this.punchEl && !this.punchPrimed) {
+        this.punchPrimed = true;
+        try {
+          const pp = this.punchEl.play();
+          if (pp && pp.then) pp.then(() => { this.punchEl.pause(); this.punchEl.currentTime = 0; }).catch(() => {});
+        } catch (_) {}
+      }
+      if (!this.selfSlapEl) {
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=4");
+        this.selfSlapEl.preload = "auto";
+      }
+      if (this.selfSlapEl && !this.selfSlapPrimed) {
+        this.selfSlapPrimed = true;
+        try {
+          const p = this.selfSlapEl.play();
+          if (p && p.then) p.then(() => { this.selfSlapEl.pause(); this.selfSlapEl.currentTime = 0; }).catch(() => {});
+        } catch (_) {}
+      }
+    },
+
+    async preloadPunch() {
+      if (this.punchBuf || this.punchLoading || !this.ctx) return;
+      this.punchLoading = true;
+      const url = "assets/sfx/player_punch.mp3?v=4";
+      try {
+        const resp = await fetch(url);
+        const arr = await resp.arrayBuffer();
+        this.punchBuf = await this.ctx.decodeAudioData(arr);
+      } catch (_) {}
+      this.punchLoading = false;
+    },
+
+    async preloadSelfSlap() {
+      if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
+      this.selfSlapLoading = true;
+      const url = "assets/sfx/self_slap.mp3?v=4";
+      if (!this.selfSlapEl) {
+        this.selfSlapEl = new Audio(url);
+        this.selfSlapEl.preload = "auto";
+        this.selfSlapEl.load();
+      }
+      try {
+        const resp = await fetch(url);
+        const arr = await resp.arrayBuffer();
+        this.selfSlapBuf = await this.ctx.decodeAudioData(arr);
+      } catch (_) {}
+      this.selfSlapLoading = false;
     },
 
     async preloadVoices() {
@@ -131,7 +189,7 @@
       for (const k of keys) {
         if (this.buffers[k]) continue;
         try {
-          const resp = await fetch(voiceMeta[k].file);
+          const resp = await fetch(voiceMeta[k].file + "?v=4");
           const arr = await resp.arrayBuffer();
           this.buffers[k] = await this.ctx.decodeAudioData(arr);
         } catch (_) {}
@@ -169,12 +227,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=3");
+        const el = new Audio(info.file + "?v=4");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[key]) {
-          fetch(info.file + "?v=3").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+          fetch(info.file + "?v=4").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
         }
       }
     },
@@ -196,6 +254,47 @@
 
     // --- Synthesized WebAudio SFX ---
     playBellyPunch(isCrit = false) {
+      if (!this.sfxEnabled) return;
+      // Official user-provided player punch SFX: fresh source per hit so rapid taps overlap cleanly
+      if (this.ctx && this.punchBuf) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.punchBuf;
+        const gain = this.ctx.createGain();
+        gain.gain.value = isCrit ? 1.0 : 0.9;
+        src.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(0);
+        if (isCrit) this.playCritAccent();
+        return;
+      }
+      if (this.punchEl) {
+        try {
+          const el = this.punchEl.cloneNode(true);
+          el.volume = isCrit ? 1.0 : 0.9;
+          el.play().catch(() => {});
+          this.preloadPunch();
+          return;
+        } catch (_) {}
+      }
+      this.preloadPunch();
+      this.playBellyPunchSynth(isCrit);
+    },
+
+    playCritAccent() {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const ch = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      ch.type = "triangle";
+      ch.frequency.setValueAtTime(880, t);
+      ch.frequency.exponentialRampToValueAtTime(1320, t + 0.12);
+      cg.gain.setValueAtTime(0.10, t);
+      cg.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      ch.connect(cg); cg.connect(this.ctx.destination);
+      ch.start(t); ch.stop(t + 0.16);
+    },
+
+    playBellyPunchSynth(isCrit = false) {
       if (!this.sfxEnabled || !this.ctx) return;
       const t = this.ctx.currentTime;
       // Soft belly "puni/boing" thud
@@ -238,6 +337,31 @@
     },
 
     playSelfSlap() {
+      if (!this.sfxEnabled) return;
+      if (this.ctx && this.selfSlapBuf) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.selfSlapBuf;
+        const gain = this.ctx.createGain();
+        gain.gain.value = 1.0;
+        src.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(0);
+        return;
+      }
+      if (this.selfSlapEl) {
+        try {
+          const el = this.selfSlapEl.cloneNode(true);
+          el.volume = 1.0;
+          el.play().catch(() => {});
+          this.preloadSelfSlap();
+          return;
+        } catch (_) {}
+      }
+      this.preloadSelfSlap();
+      this.playSelfSlapSynth();
+    },
+
+    playSelfSlapSynth() {
       if (!this.sfxEnabled || !this.ctx) return;
       const t = this.ctx.currentTime;
       // Huge juicy smack + deep pudding boing!
@@ -634,6 +758,8 @@
     shake: 0,
     redFlash: 0,
     goldFlash: 0,
+    koFlash: 0,
+    koTime: 0,
     particles: [],
     rings: [],
     popups: [],
@@ -800,13 +926,6 @@
     spFill.style.width = spPct + "%";
     spText.textContent = spPct + "%";
     btnSpecial.classList.toggle("hidden", state.mode !== "battle" || spPct < 100 || state.specialRushHits > 0);
-
-    if (state.combo >= 2) {
-      comboWrap.classList.remove("hidden");
-      comboNum.textContent = String(state.combo);
-    } else {
-      comboWrap.classList.add("hidden");
-    }
 
     counterBanner.classList.toggle("hidden", state.counterTimer <= 0 || state.mode !== "battle");
   }
@@ -1110,6 +1229,7 @@
 
     overlayTitle.classList.add("hidden");
     overlayEnd.classList.add("hidden");
+    overlayEnd.classList.remove("victory");
     hudTop.classList.remove("hidden");
     controlsDock.classList.remove("hidden");
     resize();
@@ -1134,9 +1254,13 @@
     statDodge.textContent = String(state.selfSlaps);
     statGuard.textContent = String(state.guardsOk);
 
+    overlayEnd.classList.toggle("victory", victory);
     if (victory) {
       state.bossPose = "boss_battle";
       state.faceExpr = "dizzy";
+      state.koFlash = 1.0;
+      state.koTime = 0;
+      hudTop.classList.add("hidden");
       endKicker.textContent = "BATTLE CLEAR!";
       endTitle.textContent = "勝利！メタボリオンを撃破！";
       endSub.textContent = "ぷるんぷるんのお腹を攻略し、世界の平和を守った！";
@@ -1149,15 +1273,22 @@
       endSub.textContent = "メタボリオン女幹部のビンタと下っ腹に押し潰されてしまった…！";
       audio.playVoice("gameover_1", 6);
     }
-    setTimeout(() => overlayEnd.classList.remove("hidden"), 900);
+    setTimeout(() => overlayEnd.classList.remove("hidden"), victory ? 1200 : 900);
   }
 
   // ---------- Main Update Loop ----------
   function update(dt) {
     state.time += dt;
     audio.updateLipSync();
+    if (state.mode === "victory") {
+      state.koTime += dt;
+      state.koFlash = Math.max(0, state.koFlash - dt * 2.2);
+    }
 
     // Subtitle timer
+    if (state.mode === "victory" && !subtitleBox.classList.contains("hidden")) {
+      subtitleBox.classList.add("hidden");
+    }
     if (subtitleTimer > 0) {
       subtitleTimer -= dt;
       if (subtitleTimer <= 0) subtitleBox.classList.add("hidden");
@@ -1322,7 +1453,71 @@
   }
 
   // ---------- Render Loop ----------
+  function koCoverRect() {
+    const imgAspect = STAGE_W / STAGE_H;
+    const viewAspect = viewW / viewH;
+    let dw, dh;
+    if (viewAspect < imgAspect) { dh = viewH; dw = dh * imgAspect; }
+    else { dw = viewW; dh = dw / imgAspect; }
+    return { x: (viewW - dw) * 0.5, y: (viewH - dh) * 0.22, w: dw, h: dh };
+  }
+
+  function drawKoTremble2D(ctx, R) {
+    const img = images.boss_defeated;
+    if (!img) return;
+    const t = state.koTime;
+    const cu = 0.50, cv = 0.535, ru = 0.40, rv = 0.135;
+    const cxp = R.x + cu * R.w, cyp = R.y + cv * R.h;
+    const rx = ru * R.w, ry = rv * R.h;
+    const sy = 1 + Math.sin(t * 15.0) * 0.010 * Math.exp(-t * 0.12) + Math.sin(t * 6.5) * 0.004;
+    const sx = 1 + Math.sin(t * 15.0 + 1.2) * 0.006;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cxp, cyp, rx * 0.9, ry * 0.9, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(cxp, cyp);
+    ctx.scale(sx, sy);
+    ctx.translate(-cxp, -cyp);
+    ctx.drawImage(img, R.x, R.y, R.w, R.h);
+    ctx.restore();
+  }
+
+  function renderKoScene() {
+    const img = images.boss_defeated;
+    const R = koCoverRect();
+    const gl = renderer.gl;
+    if (gl) {
+      gl.clearColor(0.08, 0.1, 0.14, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      const sx = R.w / viewW, sy = R.h / viewH;
+      const cx = ((R.x + R.w * 0.5) / viewW) * 2 - 1;
+      const cy = 1 - ((R.y + R.h * 0.5) / viewH) * 2;
+      renderer.drawQuad("boss_defeated", cx, cy, sx, sy, 0);
+    } else if (renderer.ctx2d && img) {
+      const ctx = renderer.ctx2d;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, viewW, viewH);
+      ctx.drawImage(img, R.x, R.y, R.w, R.h);
+      ctx.restore();
+    }
+    fxCtx.save();
+    fxCtx.scale(dpr, dpr);
+    fxCtx.clearRect(0, 0, viewW, viewH);
+    drawKoTremble2D(fxCtx, R);
+    if (state.koFlash > 0.01) {
+      fxCtx.fillStyle = "rgba(255, 255, 255, " + Math.min(1, state.koFlash) + ")";
+      fxCtx.fillRect(0, 0, viewW, viewH);
+    }
+    fxCtx.restore();
+    window.__koRect = R;
+  }
+
   function render() {
+    if (state.mode === "victory" && images.boss_defeated) {
+      renderKoScene();
+      return;
+    }
     const gl = renderer.gl;
     const { sx, sy, cx, cy } = stageToClipScale();
     const bgS = bgCoverScale();
@@ -1585,7 +1780,7 @@
     const [pm, fm, vm] = await Promise.all([
       fetch("assets/img/player_meta.json").then(r => r.json()),
       fetch("assets/img/face_meta.json").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=3").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=4").then(r => r.json()),
     ]);
     playerMeta = pm;
     faceMeta = fm;
@@ -1603,7 +1798,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url;
+      img.src = url + "?v=4";
     })));
 
     loadStatus.textContent = "準備完了！タップして音声ONでバトル開始！";

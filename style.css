@@ -249,33 +249,6 @@ html, body {
   to   { transform: translateX(-50%) scale(1.04); }
 }
 
-#combo-wrap {
-  position: absolute;
-  right: 14px;
-  top: calc(env(safe-area-inset-top, 0px) + 128px);
-  text-align: right;
-  pointer-events: none;
-  z-index: 20;
-}
-
-#combo-num {
-  font-size: 36px;
-  font-weight: 900;
-  line-height: 0.95;
-  background: linear-gradient(180deg, #fff6b7 0%, #ff9a3c 55%, #ff2e63 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 3px 6px rgba(0,0,0,0.8));
-}
-
-.combo-lbl {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  color: #ffe066;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.9);
-}
-
 #counter-banner {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 132px);
@@ -591,3 +564,40 @@ html, body {
   text-shadow: 0 0 10px rgba(180, 20, 60, 0.8);
 }
 #warn-banner { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 176px); }
+
+/* ===== v4: victory KO scene with compact bottom result panel ===== */
+#overlay-end.victory {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 10px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  background: none;
+  pointer-events: none;
+}
+#overlay-end.victory .end-card {
+  pointer-events: auto;
+  max-width: 400px;
+  padding: 10px 14px 12px;
+  border-radius: 18px;
+  background: rgba(12, 10, 22, 0.74);
+  border: 1.5px solid rgba(255, 150, 190, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.45);
+  animation: koPanelUp 0.55s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+@keyframes koPanelUp {
+  from { transform: translateY(115%); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+#overlay-end.victory .title-kicker { margin-bottom: 3px; padding: 2px 9px; font-size: 10px; }
+#overlay-end.victory .end-title { font-size: 21px; margin-bottom: 2px; color: #fff; text-shadow: 0 2px 8px rgba(255, 42, 109, 0.6); }
+#overlay-end.victory .end-sub { display: none; }
+#overlay-end.victory .stats-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin: 6px 0 8px;
+}
+#overlay-end.victory .stat-item { padding: 4px 3px; border-radius: 9px; gap: 0; }
+#overlay-end.victory .stat-k { font-size: 9px; }
+#overlay-end.victory .stat-v { font-size: 14px; }
+#overlay-end.victory .primary-btn { padding: 10px 16px; font-size: 16px; border-radius: 13px; }
