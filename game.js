@@ -132,7 +132,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=8");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=9");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -143,7 +143,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=8");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=9");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -158,7 +158,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=8";
+      const url = "assets/sfx/player_punch.mp3?v=9";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -170,7 +170,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=8";
+      const url = "assets/sfx/self_slap.mp3?v=9";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -191,7 +191,7 @@
       for (const k of keys) {
         if (this.buffers[k]) continue;
         try {
-          const resp = await fetch(voiceMeta[k].file + "?v=8");
+          const resp = await fetch(voiceMeta[k].file + "?v=9");
           const arr = await resp.arrayBuffer();
           this.buffers[k] = await this.ctx.decodeAudioData(arr);
         } catch (_) {}
@@ -229,12 +229,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=8");
+        const el = new Audio(info.file + "?v=9");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[key]) {
-          fetch(info.file + "?v=8").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+          fetch(info.file + "?v=9").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
         }
       }
     },
@@ -1753,8 +1753,11 @@
     overlayStory.dataset.slide = String(i);
     storySlides.forEach((el, k) => el.classList.toggle("active", k === i));
     storyDots.forEach((el, k) => el.classList.toggle("on", k === i));
+    overlayStory.classList.toggle("misa-cut", i >= 2);
     btnStoryNext.textContent = i === storySlides.length - 1 ? (storyFromTitle ? "ミサに挑む！" : "タイトルへ戻る") : "次へ ▶";
   }
+  // v9: preload Misa story cuts so they never flash white
+  [1, 2, 3, 4].forEach((n) => { const im = new Image(); im.src = "assets/img/story_misa_" + n + ".jpg?v=9"; if (im.decode) im.decode().catch(() => {}); });
   function openStory(fromTitle) {
     if (btnStart.disabled) return;
     audio.unlock();
@@ -1800,6 +1803,7 @@
     if (state.mode !== "battle") {
       if (e.code === "Space" || e.code === "Enter") {
         if (!btnStart.disabled && state.mode === "title") openStory(true);
+        else if (state.mode === "story") storyAdvance();
       }
       return;
     }
@@ -1819,9 +1823,9 @@
     renderer.init();
 
     const [pm, fm, vm] = await Promise.all([
-      fetch("assets/img/player_meta.json?v=8").then(r => r.json()),
-      fetch("assets/img/face_meta.json?v=8").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=8").then(r => r.json()),
+      fetch("assets/img/player_meta.json?v=9").then(r => r.json()),
+      fetch("assets/img/face_meta.json?v=9").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=9").then(r => r.json()),
     ]);
     playerMeta = pm;
     faceMeta = fm;
@@ -1839,7 +1843,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=8";
+      img.src = url + "?v=9";
     })));
 
     loadStatus.textContent = "準備完了！タップして音声ONでバトル開始！";
