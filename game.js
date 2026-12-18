@@ -3,7 +3,7 @@
 
   const STAGE_W = 824;
   const STAGE_H = 1216;
-  const BOSS_MAX_HP = 8000;
+  let BOSS_MAX_HP = 8000;
   const PLAYER_MAX_HP = 150;
 
   // DOM refs
@@ -49,6 +49,7 @@
   const statDodge = document.getElementById("stat-dodge");
   const statGuard = document.getElementById("stat-guard");
   const btnRetry = document.getElementById("btn-retry");
+  const btnNextStage = document.getElementById("btn-next-stage");
 
   // ---------- Asset Manifest ----------
   const IMG_LIST = {
@@ -65,6 +66,17 @@
     boss_self_slap_left_arm: "assets/img/boss_self_slap_left_arm.png",
     boss_self_slap_right_arm: "assets/img/boss_self_slap_right_arm.png",
     boss_defeated: "assets/img/boss_defeated.jpg",
+    aya_battle: "assets/img/aya_battle.png",
+    aya_hit_right: "assets/img/aya_hit_right.png",
+    aya_hit_left: "assets/img/aya_hit_left.png",
+    aya_thrust: "assets/img/aya_thrust.png",
+    aya_slap_wu_left: "assets/img/aya_slap_wu_left.png",
+    aya_self_slap_right: "assets/img/aya_self_slap_right.png",
+    aya_slap_wu_right: "assets/img/aya_slap_wu_right.png",
+    aya_self_slap_left: "assets/img/aya_self_slap_left.png",
+    aya_self_slap_left_arm: "assets/img/aya_self_slap_left_arm.png",
+    aya_self_slap_right_arm: "assets/img/aya_self_slap_right_arm.png",
+    aya_ko: "assets/img/aya_ko.png",
     player_idle: "assets/img/player.png",
     player_right: "assets/img/player_punch_right.png",
     player_left: "assets/img/player_punch_left.png",
@@ -132,7 +144,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=12");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=13");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -143,7 +155,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=12");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=13");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -158,7 +170,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=12";
+      const url = "assets/sfx/player_punch.mp3?v=13";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -170,7 +182,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=12";
+      const url = "assets/sfx/self_slap.mp3?v=13";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -191,7 +203,7 @@
       for (const k of keys) {
         if (this.buffers[k]) continue;
         try {
-          const resp = await fetch(voiceMeta[k].file + "?v=12");
+          const resp = await fetch(voiceMeta[k].file + "?v=13");
           const arr = await resp.arrayBuffer();
           this.buffers[k] = await this.ctx.decodeAudioData(arr);
         } catch (_) {}
@@ -229,12 +241,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=12");
+        const el = new Audio(info.file + "?v=13");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[key]) {
-          fetch(info.file + "?v=12").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+          fetch(info.file + "?v=13").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
         }
       }
     },
@@ -1128,9 +1140,10 @@
 
   // ---------- Boss AI & Phase Progression ----------
   function getNextAttackDelay() {
-    if (state.bossPhase === 1) return 2.8 + Math.random() * 1.4;
-    if (state.bossPhase === 2) return 2.1 + Math.random() * 1.1;
-    return 1.65 + Math.random() * 0.85;
+    const sp = stageCfg().speed;
+    if (state.bossPhase === 1) return (2.8 + Math.random() * 1.4) * sp;
+    if (state.bossPhase === 2) return (2.1 + Math.random() * 1.1) * sp;
+    return (1.65 + Math.random() * 0.85) * sp;
   }
 
   function startBossAttack() {
@@ -1232,7 +1245,7 @@
     state.playerOffsetY = 0;
     state.faceExpr = "normal";
     state.attack = null;
-    state.attackCooldown = 2.6;
+    state.attackCooldown = 2.6 * stageCfg().speed;
     state.counterTimer = 0;
     state.specialRushHits = 0;
     state.particles = [];
@@ -1277,16 +1290,19 @@
       state.koFlash = 1.0;
       state.koTime = 0;
       hudTop.classList.add("hidden");
-      endKicker.textContent = "STAGE 1 CLEAR!";
-      endTitle.textContent = "幹部・ミサを撃破！";
-      endSub.textContent = "メタボリオン壊滅への第一歩を切り拓いた！";
+      const sc = stageCfg();
+      endKicker.textContent = sc.clearKicker;
+      endTitle.textContent = sc.clearTitle;
+      endSub.textContent = sc.clearSub;
+      if (btnNextStage) btnNextStage.classList.toggle("hidden", currentStage !== 1);
       audio.playVoice("victory_1", 6);
     } else {
       state.bossPose = "boss_title";
       state.faceExpr = "windup";
       endKicker.textContent = "DEFEATED...";
       endTitle.textContent = "敗北…！";
-      endSub.textContent = "メタボリオン幹部・ミサのビンタと下っ腹に押し潰されてしまった…！";
+      endSub.textContent = "メタボリオン幹部・" + stageCfg().name + "のビンタと下っ腹に押し潰されてしまった…！";
+      if (btnNextStage) btnNextStage.classList.add("hidden");
       audio.playVoice("gameover_1", 6);
     }
     setTimeout(() => overlayEnd.classList.remove("hidden"), victory ? 1200 : 900);
@@ -1415,7 +1431,7 @@
             state.bossPoseTimer = 0.55;
             state.swell = 0;
             addBellyImpulse(0.50, 0.60, 1.4, 0);
-            damagePlayer(28, "下っ腹直撃！");
+            damagePlayer(Math.round(28 * stageCfg().dmg), "下っ腹直撃！");
             state.attack = null;
             state.attackCooldown = getNextAttackDelay();
           }
@@ -1424,7 +1440,7 @@
           atk.resolved = true;
           clearWarningUI();
           state.bossPose = "boss_battle";
-          damagePlayer(22, "ビンタ直撃！");
+          damagePlayer(Math.round(22 * stageCfg().dmg), "ビンタ直撃！");
           state.attack = null;
           state.attackCooldown = getNextAttackDelay();
         }
@@ -1472,7 +1488,7 @@
   }
 
   function drawKoTremble2D(ctx, R) {
-    const img = images.boss_defeated;
+    const img = images[koKey()];
     if (!img) return;
     const t = state.koTime;
     const cu = 0.50, cv = 0.535, ru = 0.40, rv = 0.135;
@@ -1492,7 +1508,7 @@
   }
 
   function renderKoScene() {
-    const img = images.boss_defeated;
+    const img = images[koKey()];
     const R = koCoverRect();
     const gl = renderer.gl;
     if (gl) {
@@ -1501,7 +1517,7 @@
       const sx = R.w / viewW, sy = R.h / viewH;
       const cx = ((R.x + R.w * 0.5) / viewW) * 2 - 1;
       const cy = 1 - ((R.y + R.h * 0.5) / viewH) * 2;
-      renderer.drawQuad("boss_defeated", cx, cy, sx, sy, 0);
+      renderer.drawQuad(koKey(), cx, cy, sx, sy, 0);
     } else if (renderer.ctx2d && img) {
       const ctx = renderer.ctx2d;
       ctx.save();
@@ -1523,7 +1539,7 @@
   }
 
   function render() {
-    if (state.mode === "victory" && images.boss_defeated) {
+    if (state.mode === "victory" && images[koKey()]) {
       renderKoScene();
       return;
     }
@@ -1565,7 +1581,7 @@
       }
 
       // 3. Seamless Pixel-Matched Face Expression Overlay (on boss_battle & boss_title)
-      if ((state.bossPose === "boss_battle" || state.bossPose === "boss_title") && faceMeta) {
+      if ((state.bossPose === "boss_battle" || state.bossPose === "boss_title") && faceMeta && currentStage === 1) {
         let fKey = "face_normal";
         if (state.mode === "victory" || (state.mode === "battle" && state.bossHp / BOSS_MAX_HP <= 0.25 && state.faceExpr === "normal")) {
           fKey = "face_dizzy";
@@ -1772,6 +1788,67 @@
   btnGuard.addEventListener("pointerdown", (e) => { e.stopPropagation(); audio.unlock(); doGuard(); });
   btnSpecial.addEventListener("pointerdown", (e) => { e.stopPropagation(); audio.unlock(); doSpecialRush(); });
 
+  // ---------- v13: Multi-stage (STAGE 1 ミサ / STAGE 2 アヤ) ----------
+  const STAGES = {
+    1: {
+      name: "ミサ", hp: 8000, speed: 1.0, dmg: 1.0,
+      hudTag: "STAGE 1｜幹部・ミサ", titleKicker: "STAGE 1　メタボリオン幹部・ミサ",
+      clearKicker: "STAGE 1 CLEAR!", clearTitle: "幹部・ミサを撃破！",
+      clearSub: "メタボリオン壊滅への第一歩を切り拓いた！",
+      ko: "boss_defeated", fightBtn: "ミサに挑む！", storyCount: 6,
+      map: null,
+    },
+    2: {
+      name: "アヤ", hp: 10000, speed: 0.88, dmg: 1.15,
+      hudTag: "STAGE 2｜幹部・アヤ", titleKicker: "STAGE 2　メタボリオン幹部・アヤ",
+      clearKicker: "STAGE 2 CLEAR!", clearTitle: "幹部・アヤを撃破！",
+      clearSub: "ミサに続きアヤも打ち破った！メタボリオンのさらなる幹部が待ち受ける…！",
+      ko: "aya_ko", fightBtn: "アヤに挑む！", storyCount: 4,
+      map: {
+        boss_title: "aya_battle", boss_battle: "aya_battle",
+        boss_hit_right: "aya_hit_right", boss_hit_left: "aya_hit_left", boss_thrust: "aya_thrust",
+        boss_slap_wu_left: "aya_slap_wu_left", boss_slap_wu_right: "aya_slap_wu_right",
+        boss_self_slap_left: "aya_self_slap_left", boss_self_slap_right: "aya_self_slap_right",
+        boss_self_slap_left_arm: "aya_self_slap_left_arm", boss_self_slap_right_arm: "aya_self_slap_right_arm",
+      },
+    },
+  };
+  let currentStage = 1;
+  const misaImages = {};
+  const misaTextures = {};
+  const BOSS_SLOT_KEYS = ["boss_title", "boss_battle", "boss_hit_right", "boss_hit_left", "boss_thrust",
+    "boss_slap_wu_left", "boss_slap_wu_right", "boss_self_slap_left", "boss_self_slap_right",
+    "boss_self_slap_left_arm", "boss_self_slap_right_arm"];
+  function stageCfg() { return STAGES[currentStage] || STAGES[1]; }
+  function koKey() { return stageCfg().ko; }
+  function selectStage(n) {
+    if (!STAGES[n]) return;
+    if (!images.boss_battle) { currentStage = n; return; }
+    currentStage = n;
+    const sc = stageCfg();
+    BOSS_MAX_HP = sc.hp;
+    BOSS_SLOT_KEYS.forEach((k) => {
+      if (!(k in misaImages)) { misaImages[k] = images[k]; misaTextures[k] = renderer.textures[k]; }
+      const src = sc.map ? sc.map[k] : k;
+      if (sc.map) {
+        if (images[src]) images[k] = images[src];
+        if (renderer.textures[src]) renderer.textures[k] = renderer.textures[src];
+      } else {
+        if (misaImages[k]) images[k] = misaImages[k];
+        if (misaTextures[k]) renderer.textures[k] = misaTextures[k];
+      }
+    });
+    state.bossHp = BOSS_MAX_HP;
+    const tag = document.querySelector(".boss-tag");
+    if (tag) tag.textContent = sc.hudTag;
+    const tk = document.querySelector("#overlay-title .title-kicker");
+    if (tk) tk.textContent = sc.titleKicker;
+    document.querySelectorAll(".stage-sel-btn").forEach((b) => b.classList.toggle("on", Number(b.dataset.stage) === n));
+    document.body.dataset.stage = String(n);
+    updateHUD();
+    window.__stage = n;
+  }
+
   // ---------- v8: Opening story ----------
   const overlayStory = document.getElementById("overlay-story");
   const btnQuick = document.getElementById("btn-quick");
@@ -1783,20 +1860,31 @@
   let storyIdx = 0;
   let storyFromTitle = true;
 
+  let storySeq = [];
+  function storySlidesFor(stage) {
+    return storySlides.filter((el) => Number(el.dataset.stage || 1) === stage);
+  }
   function showStorySlide(i) {
     storyIdx = i;
-    overlayStory.dataset.slide = String(i);
-    storySlides.forEach((el, k) => el.classList.toggle("active", k === i));
-    storyDots.forEach((el, k) => el.classList.toggle("on", k === i));
-    overlayStory.classList.toggle("misa-cut", i >= 2);
-    btnStoryNext.textContent = i === storySlides.length - 1 ? (storyFromTitle ? "ミサに挑む！" : "タイトルへ戻る") : "次へ ▶";
+    const el = storySeq[i];
+    const cut = el.dataset.cut;
+    overlayStory.dataset.slide = cut ? cut : String(el.dataset.i);
+    storySlides.forEach((s) => s.classList.toggle("active", s === el));
+    storyDots.forEach((d, k) => {
+      d.style.display = k < storySeq.length ? "" : "none";
+      d.classList.toggle("on", k === i);
+    });
+    overlayStory.classList.toggle("misa-cut", !!cut);
+    overlayStory.classList.toggle("aya-cut", currentStage === 2);
+    btnStoryNext.textContent = i === storySeq.length - 1 ? (storyFromTitle ? stageCfg().fightBtn : "タイトルへ戻る") : "次へ ▶";
   }
-  // v9: preload Misa story cuts so they never flash white
-  [1, 2, 3, 4].forEach((n) => { const im = new Image(); im.src = "assets/img/story_misa_" + n + ".jpg?v=12"; if (im.decode) im.decode().catch(() => {}); });
+  // v9/v13: preload story cuts so they never flash white
+  [1, 2, 3, 4].forEach((n) => { ["misa", "aya"].forEach((c) => { const im = new Image(); im.src = "assets/img/story_" + c + "_" + n + ".jpg?v=13"; if (im.decode) im.decode().catch(() => {}); }); });
   function openStory(fromTitle) {
     if (btnStart.disabled) return;
     audio.unlock();
     storyFromTitle = fromTitle;
+    storySeq = storySlidesFor(currentStage);
     overlayTitle.classList.add("hidden");
     overlayEnd.classList.add("hidden");
     overlayStory.classList.remove("hidden");
@@ -1807,12 +1895,23 @@
     overlayStory.classList.add("hidden");
     if (storyFromTitle) { startBattle(); return; }
     state.mode = "title";
+    state.bossPose = "boss_title";
     overlayTitle.classList.remove("hidden");
   }
   function storyAdvance() {
-    if (storyIdx < storySlides.length - 1) showStorySlide(storyIdx + 1);
+    if (storyIdx < storySeq.length - 1) showStorySlide(storyIdx + 1);
     else closeStory();
   }
+  document.querySelectorAll(".stage-sel-btn").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    selectStage(Number(b.dataset.stage));
+  }));
+  if (btnNextStage) btnNextStage.addEventListener("click", (e) => {
+    e.stopPropagation();
+    selectStage(2);
+    openStory(true);
+  });
+
   btnStoryNext.addEventListener("click", (e) => { e.stopPropagation(); storyAdvance(); });
   btnStorySkip.addEventListener("click", (e) => { e.stopPropagation(); closeStory(); });
   overlayStory.addEventListener("click", () => storyAdvance());
@@ -1858,9 +1957,9 @@
     renderer.init();
 
     const [pm, fm, vm] = await Promise.all([
-      fetch("assets/img/player_meta.json?v=12").then(r => r.json()),
-      fetch("assets/img/face_meta.json?v=12").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=12").then(r => r.json()),
+      fetch("assets/img/player_meta.json?v=13").then(r => r.json()),
+      fetch("assets/img/face_meta.json?v=13").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=13").then(r => r.json()),
     ]);
     playerMeta = pm;
     faceMeta = fm;
@@ -1878,9 +1977,10 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=12";
+      img.src = url + "?v=13";
     })));
 
+    selectStage(currentStage);
     loadStatus.textContent = "準備完了！タップして音声ONでバトル開始！";
     btnStart.disabled = false;
     btnQuick.disabled = false;

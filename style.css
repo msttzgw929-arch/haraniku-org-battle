@@ -633,7 +633,7 @@ html, body {
 }
 #overlay-story .story-bg {
   position: absolute; inset: 0; opacity: 0;
-  background: url("assets/img/boss_title.png?v=12") center 8% / cover no-repeat;
+  background: url("assets/img/boss_title.png?v=13") center 8% / cover no-repeat;
   transition: opacity 0.5s ease; pointer-events: none;
 }
 
@@ -762,3 +762,25 @@ html, body {
   #overlay-story.misa-cut .bubble-text { font-size: 13px; }
   #overlay-story.misa-cut #btn-story-next { padding: 8px 12px; }
 }
+
+/* ===== v13: stage select + Aya story theme ===== */
+.stage-select { display: flex; gap: 6px; justify-content: center; margin: 0 0 8px; }
+.stage-sel-btn {
+  flex: 1 1 0; max-width: 170px; padding: 6px 8px; border-radius: 999px; cursor: pointer;
+  font-size: 12px; font-weight: 900; letter-spacing: 0.04em; color: rgba(255,255,255,0.75);
+  background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.22);
+}
+.stage-sel-btn.on { color: #fff; background: linear-gradient(135deg, #ff3f86, #ff7a3d); border-color: rgba(255,255,255,0.6); box-shadow: 0 2px 10px rgba(255, 92, 154, 0.45); }
+.stage-sel-btn[data-stage="2"].on { background: linear-gradient(135deg, #ff8a1f, #ffc93d); color: #3a1d00; border-color: #ffe6a3; box-shadow: 0 2px 10px rgba(255, 170, 40, 0.5); }
+#overlay-story[data-slide="a1"] .story-cut[data-cut="a1"],
+#overlay-story[data-slide="a2"] .story-cut[data-cut="a2"],
+#overlay-story[data-slide="a3"] .story-cut[data-cut="a3"],
+#overlay-story[data-slide="a4"] .story-cut[data-cut="a4"] { opacity: 1; }
+#overlay-story.aya-cut .story-bubble { border-color: #ff9f1c; box-shadow: 0 4px 16px rgba(255, 159, 28, 0.32); background: #fffaf0; }
+#overlay-story.aya-cut .story-bubble::before { border-color: transparent transparent #ff9f1c transparent; }
+#overlay-story.aya-cut .story-bubble::after { border-color: transparent transparent #fffaf0 transparent; }
+#overlay-story.aya-cut .bubble-who { background: linear-gradient(135deg, #ff7a00, #ffc233); color: #fff; }
+#overlay-story.aya-cut .bubble-stage { background: #2a1705; color: #ffd98a; border-color: rgba(255, 180, 60, 0.65); }
+#overlay-story.aya-cut .story-dots span.on { background: #ffb02e; box-shadow: 0 0 8px rgba(255, 176, 46, 0.9); }
+#overlay-story.aya-cut .bubble-text { color: #2e1a05; }
+.next-stage-btn { background: linear-gradient(135deg, #ff8a1f, #ffc93d) !important; color: #3a1d00 !important; margin-bottom: 6px; }
