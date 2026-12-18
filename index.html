@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>腹肉組織を打ち破れ！</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='50'%3E%F0%9F%92%A5%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage-wrap">
+      <canvas id="gl-canvas"></canvas>
+      <canvas id="fx-canvas"></canvas>
+
+      <!-- Top HUD (visible during battle) -->
+      <div id="hud-top" class="hidden">
+        <div class="hud-row">
+          <div class="boss-meta">
+            <span class="boss-tag">腹肉組織・幹部</span>
+            <span id="phase-badge" class="phase-badge">PHASE 1</span>
+          </div>
+          <div class="audio-btns">
+            <button id="btn-bgm" class="icon-btn" aria-label="BGM切替" title="BGM">🎵</button>
+            <button id="btn-sfx" class="icon-btn" aria-label="音声切替" title="ボイス・SE">🔊</button>
+          </div>
+        </div>
+        <div class="hp-bar-wrap boss-hp">
+          <div id="boss-hp-trail" class="hp-trail"></div>
+          <div id="boss-hp-fill" class="hp-fill"></div>
+          <span id="boss-hp-text" class="hp-text">2400 / 2400</span>
+        </div>
+
+        <div class="player-bars">
+          <div class="player-hp-col">
+            <div class="bar-label"><span>YOU</span><span id="player-hp-text">100 / 100</span></div>
+            <div class="hp-bar-wrap player-hp">
+              <div id="player-hp-fill" class="hp-fill"></div>
+            </div>
+          </div>
+          <div class="sp-col">
+            <div class="bar-label"><span>必殺</span><span id="sp-text">0%</span></div>
+            <div class="hp-bar-wrap sp-bar">
+              <div id="sp-fill" class="hp-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Warning / Telegraph Banner -->
+      <div id="warn-banner" class="hidden">
+        <span id="warn-icon">⚠️</span>
+        <span id="warn-text">上からビンタ！回避！</span>
+      </div>
+
+      <!-- Counter / Combo Badge -->
+      <div id="combo-wrap" class="hidden">
+        <div id="combo-num">0</div>
+        <div class="combo-lbl">COMBO</div>
+      </div>
+      <div id="counter-banner" class="hidden">⚡ COUNTER CHANCE! 2x DMG!</div>
+
+      <!-- Voice Subtitle Bar -->
+      <div id="subtitle-box" class="hidden">
+        <span class="sub-speaker">お姉さん</span>
+        <span id="subtitle-text"></span>
+      </div>
+
+      <!-- Special Rush Button (appears when SP = 100%) -->
+      <button id="btn-special" class="hidden" type="button">
+        🔥 必殺！超連打ラッシュ！
+      </button>
+
+      <!-- Bottom Control Dock -->
+      <div id="controls-dock" class="hidden">
+        <button id="btn-dodge-left" class="ctrl-btn dodge-btn" type="button">
+          <span class="ctrl-arrow">←</span>
+          <span class="ctrl-lbl">回避</span>
+        </button>
+        <button id="btn-guard" class="ctrl-btn guard-btn" type="button">
+          <span class="ctrl-arrow">🛡️</span>
+          <span class="ctrl-lbl">ガード</span>
+        </button>
+        <button id="btn-dodge-right" class="ctrl-btn dodge-btn" type="button">
+          <span class="ctrl-arrow">→</span>
+          <span class="ctrl-lbl">回避</span>
+        </button>
+      </div>
+
+      <!-- Title Overlay -->
+      <div id="overlay-title" class="overlay">
+        <div class="title-card">
+          <div class="title-kicker">超メタボ・アクションバトル</div>
+          <h1 class="title-main">腹肉組織を<br />打ち破れ！</h1>
+          <p class="title-desc">
+            巨大なお腹をタップ連打で攻撃！<br />
+            <strong>上からビンタ</strong>はタイミングよく<strong>左右回避</strong>で自爆させろ！<br />
+            <strong>下っ腹突き出し</strong>はタイミングよく<strong>両手ガード</strong>！
+          </p>
+          <button id="btn-start" class="primary-btn" type="button">
+            ▶ バトル開始！
+          </button>
+          <div id="load-status" class="load-status">読み込み中...</div>
+        </div>
+      </div>
+
+      <!-- Victory / Game Over Overlay -->
+      <div id="overlay-end" class="overlay hidden">
+        <div class="end-card">
+          <div id="end-kicker" class="title-kicker">BATTLE CLEAR!</div>
+          <h2 id="end-title" class="end-title">勝利！</h2>
+          <p id="end-sub" class="end-sub"></p>
+          <div class="stats-grid">
+            <div class="stat-item"><span class="stat-k">タイム</span><span id="stat-time" class="stat-v">0.0s</span></div>
+            <div class="stat-item"><span class="stat-k">最大コンボ</span><span id="stat-combo" class="stat-v">0</span></div>
+            <div class="stat-item"><span class="stat-k">自爆回避</span><span id="stat-dodge" class="stat-v">0</span></div>
+            <div class="stat-item"><span class="stat-k">ガード成功</span><span id="stat-guard" class="stat-v">0</span></div>
+          </div>
+          <button id="btn-retry" class="primary-btn" type="button">🔄 もう一度戦う！</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>

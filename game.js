@@ -1,0 +1,1570 @@
+(() => {
+  "use strict";
+
+  const STAGE_W = 824;
+  const STAGE_H = 1216;
+  const BOSS_MAX_HP = 2400;
+  const PLAYER_MAX_HP = 100;
+
+  // DOM refs
+  const stageWrap = document.getElementById("stage-wrap");
+  const glCanvas = document.getElementById("gl-canvas");
+  const fxCanvas = document.getElementById("fx-canvas");
+  const fxCtx = fxCanvas.getContext("2d");
+
+  const hudTop = document.getElementById("hud-top");
+  const phaseBadge = document.getElementById("phase-badge");
+  const bossHpFill = document.getElementById("boss-hp-fill");
+  const bossHpTrail = document.getElementById("boss-hp-trail");
+  const bossHpText = document.getElementById("boss-hp-text");
+  const playerHpFill = document.getElementById("player-hp-fill");
+  const playerHpWrap = document.querySelector(".player-hp");
+  const playerHpText = document.getElementById("player-hp-text");
+  const spFill = document.getElementById("sp-fill");
+  const spText = document.getElementById("sp-text");
+
+  const warnBanner = document.getElementById("warn-banner");
+  const warnText = document.getElementById("warn-text");
+  const comboWrap = document.getElementById("combo-wrap");
+  const comboNum = document.getElementById("combo-num");
+  const counterBanner = document.getElementById("counter-banner");
+  const subtitleBox = document.getElementById("subtitle-box");
+  const subtitleText = document.getElementById("subtitle-text");
+
+  const btnSpecial = document.getElementById("btn-special");
+  const controlsDock = document.getElementById("controls-dock");
+  const btnDodgeL = document.getElementById("btn-dodge-left");
+  const btnDodgeR = document.getElementById("btn-dodge-right");
+  const btnGuard = document.getElementById("btn-guard");
+  const btnBgm = document.getElementById("btn-bgm");
+  const btnSfx = document.getElementById("btn-sfx");
+
+  const overlayTitle = document.getElementById("overlay-title");
+  const btnStart = document.getElementById("btn-start");
+  const loadStatus = document.getElementById("load-status");
+  const overlayEnd = document.getElementById("overlay-end");
+  const endKicker = document.getElementById("end-kicker");
+  const endTitle = document.getElementById("end-title");
+  const endSub = document.getElementById("end-sub");
+  const statTime = document.getElementById("stat-time");
+  const statCombo = document.getElementById("stat-combo");
+  const statDodge = document.getElementById("stat-dodge");
+  const statGuard = document.getElementById("stat-guard");
+  const btnRetry = document.getElementById("btn-retry");
+
+  // ---------- Asset Manifest ----------
+  const IMG_LIST = {
+    bg: "assets/img/bg.png",
+    boss_title: "assets/img/boss_title.png",
+    boss_battle: "assets/img/boss_battle.png",
+    boss_hit_right: "assets/img/boss_hit_right.png",
+    boss_hit_left: "assets/img/boss_hit_left.png",
+    boss_thrust: "assets/img/boss_thrust.png",
+    boss_slap_wu_left: "assets/img/boss_slap_wu_left.png",
+    boss_self_slap_right: "assets/img/boss_self_slap_right.png",
+    boss_slap_wu_right: "assets/img/boss_slap_wu_right.png",
+    boss_self_slap_left: "assets/img/boss_self_slap_left.png",
+    player_idle: "assets/img/player.png",
+    player_right: "assets/img/player_punch_right.png",
+    player_left: "assets/img/player_punch_left.png",
+    player_guard: "assets/img/player_guard.png",
+    player_dodge_right: "assets/img/player_dodge_right.png",
+    player_dodge_left: "assets/img/player_dodge_left.png",
+    face_normal: "assets/img/face_normal.png",
+    face_blink: "assets/img/face_blink.png",
+    face_talk: "assets/img/face_talk.png",
+    face_hit: "assets/img/face_hit.png",
+    face_heavy_hit: "assets/img/face_heavy_hit.png",
+    face_windup: "assets/img/face_windup.png",
+    face_dizzy: "assets/img/face_dizzy.png",
+  };
+
+  const images = {};
+  let playerMeta = null;
+  let faceMeta = null;
+  let voiceMeta = null;
+
+  // ---------- Audio Engine (iPhone Safari Safe WebAudio + HTML5 Fallback) ----------
+  const audio = {
+    ctx: null,
+    analyser: null,
+    analyserData: null,
+    unlocked: false,
+    sfxEnabled: true,
+    bgmEnabled: true,
+    buffers: {},
+    currentVoiceSrc: null,
+    currentVoiceEnd: 0,
+    voicePriority: 0,
+    bgmTimer: null,
+    bgmStep: 0,
+    mouthOpen: false,
+
+    unlock() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!this.ctx && AC) {
+        this.ctx = new AC();
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 256;
+        this.analyserData = new Uint8Array(this.analyser.frequencyBinCount);
+        this.analyser.connect(this.ctx.destination);
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+      if (!this.unlocked && this.ctx) {
+        // Play silent 1-sample buffer to unlock iOS Safari audio
+        const b = this.ctx.createBuffer(1, 1, 22050);
+        const s = this.ctx.createBufferSource();
+        s.buffer = b;
+        s.connect(this.ctx.destination);
+        s.start(0);
+        this.unlocked = true;
+        this.preloadVoices();
+      }
+    },
+
+    async preloadVoices() {
+      if (!voiceMeta || !this.ctx) return;
+      const keys = Object.keys(voiceMeta);
+      // Decode in small batches so mobile stays snappy
+      for (const k of keys) {
+        if (this.buffers[k]) continue;
+        try {
+          const resp = await fetch(voiceMeta[k].file);
+          const arr = await resp.arrayBuffer();
+          this.buffers[k] = await this.ctx.decodeAudioData(arr);
+        } catch (_) {}
+      }
+    },
+
+    playVoice(key, priority = 1) {
+      if (!voiceMeta || !voiceMeta[key]) return;
+      const now = performance.now();
+      if (now < this.currentVoiceEnd - 150 && priority < this.voicePriority) return;
+
+      const info = voiceMeta[key];
+      showSubtitle(info.text, Math.max(1.8, info.duration + 0.45));
+
+      if (!this.sfxEnabled) return;
+      this.voicePriority = priority;
+      this.currentVoiceEnd = now + info.duration * 1000;
+
+      if (this.currentVoiceSrc) {
+        try { this.currentVoiceSrc.stop(); } catch (_) {}
+        this.currentVoiceSrc = null;
+      }
+
+      if (this.ctx && this.buffers[key]) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.buffers[key];
+        const gain = this.ctx.createGain();
+        gain.gain.value = 1.05;
+        src.connect(gain);
+        gain.connect(this.analyser);
+        src.start(0);
+        this.currentVoiceSrc = src;
+        src.onended = () => {
+          if (this.currentVoiceSrc === src) this.currentVoiceSrc = null;
+        };
+      } else {
+        // Fallback while decoding
+        const el = new Audio(info.file);
+        el.volume = 0.95;
+        el.play().catch(() => {});
+        // Also decode into buffer for next time
+        if (this.ctx && !this.buffers[key]) {
+          fetch(info.file).then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+        }
+      }
+    },
+
+    updateLipSync() {
+      if (!this.currentVoiceSrc || !this.analyser || !this.analyserData) {
+        this.mouthOpen = false;
+        return;
+      }
+      this.analyser.getByteTimeDomainData(this.analyserData);
+      let sum = 0;
+      for (let i = 0; i < this.analyserData.length; i++) {
+        const v = (this.analyserData[i] - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / this.analyserData.length);
+      this.mouthOpen = rms > 0.032;
+    },
+
+    // --- Synthesized WebAudio SFX ---
+    playBellyPunch(isCrit = false) {
+      if (!this.sfxEnabled || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      // Soft belly "puni/boing" thud
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(isCrit ? 195 : 155, t);
+      osc.frequency.exponentialRampToValueAtTime(52, t + 0.12);
+      osc.frequency.exponentialRampToValueAtTime(isCrit ? 96 : 78, t + 0.22);
+      g.gain.setValueAtTime(isCrit ? 0.55 : 0.42, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.25);
+
+      // Soft slap pop transient
+      const buf = this.ctx.createBuffer(1, 2205, 44100);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 320);
+      const ns = this.ctx.createBufferSource();
+      ns.buffer = buf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = "bandpass";
+      flt.frequency.value = isCrit ? 1100 : 750;
+      const ng = this.ctx.createGain();
+      ng.gain.value = isCrit ? 0.38 : 0.26;
+      ns.connect(flt); flt.connect(ng); ng.connect(this.ctx.destination);
+      ns.start(t);
+
+      if (isCrit) {
+        const ch = this.ctx.createOscillator();
+        const cg = this.ctx.createGain();
+        ch.type = "triangle";
+        ch.frequency.setValueAtTime(880, t);
+        ch.frequency.exponentialRampToValueAtTime(1320, t + 0.14);
+        cg.gain.setValueAtTime(0.22, t);
+        cg.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        ch.connect(cg); cg.connect(this.ctx.destination);
+        ch.start(t); ch.stop(t + 0.19);
+      }
+    },
+
+    playSelfSlap() {
+      if (!this.sfxEnabled || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      // Huge juicy smack + deep pudding boing!
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(240, t);
+      osc.frequency.exponentialRampToValueAtTime(48, t + 0.16);
+      osc.frequency.exponentialRampToValueAtTime(125, t + 0.32);
+      osc.frequency.exponentialRampToValueAtTime(65, t + 0.48);
+      g.gain.setValueAtTime(0.65, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.50);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.52);
+
+      const buf = this.ctx.createBuffer(1, 5500, 44100);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 750);
+      const ns = this.ctx.createBufferSource();
+      ns.buffer = buf;
+      const ng = this.ctx.createGain();
+      ng.gain.value = 0.5;
+      ns.connect(ng); ng.connect(this.ctx.destination);
+      ns.start(t);
+    },
+
+    playDodge() {
+      if (!this.sfxEnabled || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(340, t);
+      osc.frequency.exponentialRampToValueAtTime(860, t + 0.12);
+      g.gain.setValueAtTime(0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.15);
+    },
+
+    playGuard(isJust = false) {
+      if (!this.sfxEnabled || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      // Cushioned belly thump + shield ring
+      const o1 = this.ctx.createOscillator();
+      const g1 = this.ctx.createGain();
+      o1.type = "triangle";
+      o1.frequency.setValueAtTime(isJust ? 660 : 440, t);
+      o1.frequency.exponentialRampToValueAtTime(isJust ? 990 : 520, t + 0.16);
+      g1.gain.setValueAtTime(0.32, t);
+      g1.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      o1.connect(g1); g1.connect(this.ctx.destination);
+      o1.start(t); o1.stop(t + 0.24);
+
+      const o2 = this.ctx.createOscillator();
+      const g2 = this.ctx.createGain();
+      o2.type = "sine";
+      o2.frequency.setValueAtTime(140, t);
+      o2.frequency.exponentialRampToValueAtTime(46, t + 0.18);
+      g2.gain.setValueAtTime(0.45, t);
+      g2.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      o2.connect(g2); g2.connect(this.ctx.destination);
+      o2.start(t); o2.stop(t + 0.22);
+    },
+
+    playPlayerHit() {
+      if (!this.sfxEnabled || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(180, t);
+      osc.frequency.exponentialRampToValueAtTime(42, t + 0.24);
+      g.gain.setValueAtTime(0.38, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.28);
+    },
+
+    playWarning() {
+      if (!this.sfxEnabled || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      [0, 0.13].forEach((off, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(idx === 0 ? 587 : 880, t + off);
+        g.gain.setValueAtTime(0.08, t + off);
+        g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.1);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(t + off); osc.stop(t + off + 0.11);
+      });
+    },
+
+    startBgm() {
+      this.stopBgm();
+      if (!this.bgmEnabled || !this.ctx) return;
+      const bass = [110, 110, 130.8, 146.8, 110, 110, 164.8, 146.8];
+      const lead = [440, 0, 523.25, 587.3, 659.25, 0, 587.3, 523.25, 440, 0, 392, 440, 523.25, 587.3, 659.25, 0];
+      this.bgmStep = 0;
+      this.bgmTimer = setInterval(() => {
+        if (!this.bgmEnabled || !this.ctx || state.mode !== "battle") return;
+        const t = this.ctx.currentTime;
+        const s = this.bgmStep++;
+        const bFreq = bass[s % bass.length];
+        const bo = this.ctx.createOscillator();
+        const bg = this.ctx.createGain();
+        bo.type = "triangle";
+        bo.frequency.setValueAtTime(bFreq, t);
+        bg.gain.setValueAtTime(0.055, t);
+        bg.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        bo.connect(bg); bg.connect(this.ctx.destination);
+        bo.start(t); bo.stop(t + 0.17);
+
+        const lFreq = lead[s % lead.length];
+        if (lFreq > 0) {
+          const lo = this.ctx.createOscillator();
+          const lg = this.ctx.createGain();
+          lo.type = "sine";
+          lo.frequency.setValueAtTime(lFreq, t);
+          lg.gain.setValueAtTime(0.032, t);
+          lg.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+          lo.connect(lg); lg.connect(this.ctx.destination);
+          lo.start(t); lo.stop(t + 0.16);
+        }
+      }, 175);
+    },
+
+    stopBgm() {
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    }
+  };
+
+  // ---------- WebGL Belly-Mesh Renderer (with Canvas 2D Fallback) ----------
+  const renderer = {
+    gl: null,
+    ctx2d: null,
+    prog: null,
+    textures: {},
+    meshPosBuf: null,
+    meshUvBuf: null,
+    meshIdxBuf: null,
+    meshIdxCount: 0,
+    quadPosBuf: null,
+    quadUvBuf: null,
+    loc: {},
+
+    init() {
+      const gl = glCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: false, antialias: true });
+      if (!gl) {
+        this.ctx2d = glCanvas.getContext("2d");
+        return;
+      }
+      this.gl = gl;
+
+      const vsSrc = `
+        attribute vec2 aPos;
+        attribute vec2 aUv;
+        uniform vec2 uOffset;
+        uniform vec2 uScale;
+        uniform float uUseBelly;
+        uniform vec4 uJiggle;    // x=jx, y=jy, z=squash, w=swell
+        uniform vec4 uRipple;    // x=hitU, y=hitV, z=amp, w=phase
+        varying vec2 vUv;
+
+        void main() {
+          vec2 pos = aPos;
+          if (uUseBelly > 0.5) {
+            // Calibrated Belly-Only Soft-Feathered Mask (matches belly_mask_debug.png)
+            float dx = (aUv.x - 0.50) / 0.345;
+            float dy = (aUv.y - 0.555) / 0.168;
+            float r2 = dx * dx + dy * dy;
+            float m = clamp(1.0 - r2, 0.0, 1.0);
+            m = m * m * (3.0 - 2.0 * m);
+            float waistCut = clamp((aUv.y - 0.385) / 0.035, 0.0, 1.0);
+            float w = m * waistCut;
+
+            // Volume-preserving squash & stretch + vertical/horizontal pudding bounce
+            vec2 rel = aUv - vec2(0.50, 0.555);
+            float sx = 1.0 + uJiggle.z * 0.18 + uJiggle.w * 0.14;
+            float sy = 1.0 - uJiggle.z * 0.15 + uJiggle.w * 0.12;
+            vec2 deformed = rel * vec2(sx, sy) - rel;
+
+            // Radial ripple from exact punch point
+            vec2 rvec = aUv - uRipple.xy;
+            float dist = length(rvec) + 0.0001;
+            float wave = sin(dist * 26.0 - uRipple.w * 18.0) * exp(-dist * 5.2) * uRipple.z;
+            vec2 ripOff = (rvec / dist) * wave * 0.042;
+
+            // Apply ONLY to belly (pos is in clip space -1..1, y flipped)
+            vec2 uvDelta = vec2(uJiggle.x, uJiggle.y) * 0.075 + deformed + ripOff;
+            pos.x += uvDelta.x * 2.0 * w;
+            pos.y -= uvDelta.y * 2.0 * w;
+          }
+          pos = pos * uScale + uOffset;
+          gl_Position = vec4(pos, 0.0, 1.0);
+          vUv = aUv;
+        }
+      `;
+
+      const fsSrc = `
+        precision mediump float;
+        uniform sampler2D uTex;
+        uniform float uFlash;
+        varying vec2 vUv;
+        void main() {
+          vec4 c = texture2D(uTex, vUv);
+          if (c.a < 0.01) discard;
+          c.rgb = mix(c.rgb, vec3(1.0, 0.92, 0.96), uFlash * 0.35);
+          gl_FragColor = c;
+        }
+      `;
+
+      const compile = (type, src) => {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        return sh;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+      this.prog = prog;
+
+      this.loc = {
+        aPos: gl.getAttribLocation(prog, "aPos"),
+        aUv: gl.getAttribLocation(prog, "aUv"),
+        uOffset: gl.getUniformLocation(prog, "uOffset"),
+        uScale: gl.getUniformLocation(prog, "uScale"),
+        uUseBelly: gl.getUniformLocation(prog, "uUseBelly"),
+        uJiggle: gl.getUniformLocation(prog, "uJiggle"),
+        uRipple: gl.getUniformLocation(prog, "uRipple"),
+        uTex: gl.getUniformLocation(prog, "uTex"),
+        uFlash: gl.getUniformLocation(prog, "uFlash"),
+      };
+
+      // Build 36x52 triangle mesh for boss
+      const cols = 36, rows = 52;
+      const positions = [], uvs = [], indices = [];
+      for (let r = 0; r <= rows; r++) {
+        const v = r / rows;
+        const y = 1.0 - v * 2.0;
+        for (let c = 0; c <= cols; c++) {
+          const u = c / cols;
+          const x = u * 2.0 - 1.0;
+          positions.push(x, y);
+          uvs.push(u, v);
+        }
+      }
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i0 = r * (cols + 1) + c;
+          const i1 = i0 + 1;
+          const i2 = i0 + (cols + 1);
+          const i3 = i2 + 1;
+          indices.push(i0, i2, i1, i1, i2, i3);
+        }
+      }
+      this.meshPosBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.meshPosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+
+      this.meshUvBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.meshUvBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uvs), gl.STATIC_DRAW);
+
+      this.meshIdxBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.meshIdxBuf);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+      this.meshIdxCount = indices.length;
+
+      // Simple quad for bg, face, player
+      this.quadPosBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadPosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,1, -1,-1, 1,1, 1,-1]), gl.STATIC_DRAW);
+
+      this.quadUvBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadUvBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0, 0,1, 1,0, 1,1]), gl.STATIC_DRAW);
+
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    },
+
+    uploadTexture(key, img) {
+      if (!this.gl) return;
+      const gl = this.gl;
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, key.startsWith("face_") ? gl.NEAREST : gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      this.textures[key] = tex;
+    },
+
+    drawQuad(key, offX, offY, scaleX, scaleY, flash = 0) {
+      const gl = this.gl;
+      if (!gl || !this.textures[key]) return;
+      gl.bindTexture(gl.TEXTURE_2D, this.textures[key]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadPosBuf);
+      gl.enableVertexAttribArray(this.loc.aPos);
+      gl.vertexAttribPointer(this.loc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quadUvBuf);
+      gl.enableVertexAttribArray(this.loc.aUv);
+      gl.vertexAttribPointer(this.loc.aUv, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform2f(this.loc.uOffset, offX, offY);
+      gl.uniform2f(this.loc.uScale, scaleX, scaleY);
+      gl.uniform1f(this.loc.uUseBelly, 0.0);
+      gl.uniform1f(this.loc.uFlash, flash);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+
+    drawBossMesh(key, offX, offY, scaleX, scaleY, jx, jy, jsq, swell, hitU, hitV, ripAmp, ripPhase, flash) {
+      const gl = this.gl;
+      if (!gl || !this.textures[key]) return;
+      gl.bindTexture(gl.TEXTURE_2D, this.textures[key]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.meshPosBuf);
+      gl.enableVertexAttribArray(this.loc.aPos);
+      gl.vertexAttribPointer(this.loc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.meshUvBuf);
+      gl.enableVertexAttribArray(this.loc.aUv);
+      gl.vertexAttribPointer(this.loc.aUv, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.meshIdxBuf);
+      gl.uniform2f(this.loc.uOffset, offX, offY);
+      gl.uniform2f(this.loc.uScale, scaleX, scaleY);
+      gl.uniform1f(this.loc.uUseBelly, 1.0);
+      gl.uniform4f(this.loc.uJiggle, jx, jy, jsq, swell);
+      gl.uniform4f(this.loc.uRipple, hitU, hitV, ripAmp, ripPhase);
+      gl.uniform1f(this.loc.uFlash, flash);
+      gl.drawElements(gl.TRIANGLES, this.meshIdxCount, gl.UNSIGNED_SHORT, 0);
+    }
+  };
+
+  // ---------- Game State ----------
+  const state = {
+    mode: "title", // title | battle | victory | gameover
+    time: 0,
+    battleStartTime: 0,
+    bossHp: BOSS_MAX_HP,
+    bossPhase: 1,
+    playerHp: PLAYER_MAX_HP,
+    sp: 0,
+    combo: 0,
+    maxCombo: 0,
+    comboTimer: 0,
+    selfSlaps: 0,
+    guardsOk: 0,
+
+    // Boss pose & expression
+    bossPose: "boss_title",
+    bossPoseTimer: 0,
+    bossFlash: 0,
+    faceExpr: "normal",
+    faceTimer: 0,
+    blinkTimer: 3.0,
+    isBlinking: false,
+
+    // Belly-only damped spring-mass physics
+    jx: 0, jvx: 0,
+    jy: 0, jvy: 0,
+    jsq: 0, jvsq: 0,
+    swell: 0,
+    hitU: 0.5, hitV: 0.56,
+    ripAmp: 0, ripPhase: 0,
+    bodyRecoilY: 0,
+
+    // Player animation
+    playerPose: "idle", // idle | right | left | guard | dodge_right | dodge_left
+    playerPoseTimer: 0,
+    playerOffsetX: 0,
+    playerOffsetY: 0,
+    nextHand: "right",
+    punchCooldown: 0,
+    guardActiveTimer: 0,
+    guardCooldown: 0,
+    dodgeDir: 0, // -1 left, +1 right
+    dodgeTimer: 0,
+
+    // Boss Attack State Machine
+    attackCooldown: 3.2,
+    attack: null, // { type: "slap_left"|"slap_right"|"thrust", t: 0, windup: 1.05, resolved: false }
+    counterTimer: 0,
+    specialRushHits: 0,
+    specialRushTimer: 0,
+
+    // Screen FX
+    shake: 0,
+    redFlash: 0,
+    goldFlash: 0,
+    particles: [],
+    rings: [],
+    popups: [],
+  };
+
+  let subtitleTimer = 0;
+  function showSubtitle(text, dur = 2.6) {
+    subtitleText.textContent = text;
+    subtitleBox.classList.remove("hidden");
+    subtitleTimer = dur;
+  }
+
+  // ---------- Viewport & Coordinate Mapping ----------
+  let viewW = 390, viewH = 844, dpr = 1;
+  // Stage fit box in CSS px (cover horizontally, anchor nicely so full woman + player are framed!)
+  let stageRect = { x: 0, y: 0, w: 390, h: 844 };
+
+  function resize() {
+    const r = stageWrap.getBoundingClientRect();
+    viewW = Math.max(1, r.width);
+    viewH = Math.max(1, r.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    glCanvas.width = Math.round(viewW * dpr);
+    glCanvas.height = Math.round(viewH * dpr);
+    fxCanvas.width = Math.round(viewW * dpr);
+    fxCanvas.height = Math.round(viewH * dpr);
+    if (renderer.gl) renderer.gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+
+    // Fit character stage cleanly so BOTH raised hands & her face (below top HUD) are 100% visible!
+    const stageAspect = STAGE_W / STAGE_H;
+    const topSafe = Math.min(82, viewH * 0.095);
+    const availH = viewH - topSafe;
+    // Scale to fit nicely: fill ~106% width on narrow phones (hands stay inside, belly looks huge!) while keeping head cleanly below HUD
+    const targetW = Math.min(viewW * 1.06, availH * stageAspect * 1.04);
+    stageRect.w = targetW;
+    stageRect.h = targetW / stageAspect;
+    stageRect.x = (viewW - stageRect.w) * 0.5;
+    stageRect.y = topSafe + Math.max(0, (availH - stageRect.h) * 0.15);
+  }
+  window.addEventListener("resize", resize);
+
+  function stageToClipScale() {
+    const sx = stageRect.w / viewW;
+    const sy = stageRect.h / viewH;
+    const cx = ((stageRect.x + stageRect.w * 0.5) / viewW) * 2 - 1;
+    const cy = 1 - ((stageRect.y + stageRect.h * 0.5) / viewH) * 2;
+    return { sx, sy, cx, cy };
+  }
+  function bgCoverScale() {
+    const stageAspect = STAGE_W / STAGE_H;
+    const viewAspect = viewW / viewH;
+    if (viewAspect < stageAspect) {
+      return { sx: (viewH * stageAspect) / viewW, sy: 1.0 };
+    }
+    return { sx: 1.0, sy: (viewW / stageAspect) / viewH };
+  }
+
+  function clientToStageUV(clientX, clientY) {
+    const r = stageWrap.getBoundingClientRect();
+    const x = clientX - r.left;
+    const y = clientY - r.top;
+    return {
+      u: (x - stageRect.x) / stageRect.w,
+      v: (y - stageRect.y) / stageRect.h,
+      sx: x,
+      sy: y,
+    };
+  }
+
+  function stageUVToCanvas(u, v) {
+    return {
+      x: stageRect.x + u * stageRect.w,
+      y: stageRect.y + v * stageRect.h,
+    };
+  }
+
+  // ---------- Belly Impulse & FX Helpers ----------
+  function addBellyImpulse(u, v, power = 1.0, dirX = 0) {
+    state.hitU = Math.max(0.24, Math.min(0.76, u));
+    state.hitV = Math.max(0.42, Math.min(0.69, v));
+    state.jvy += (12.5 + Math.random() * 3.5) * power;
+    state.jvx += (dirX * 8.5 + (Math.random() - 0.5) * 4.5) * power;
+    state.jvsq += 15.0 * power;
+    state.ripAmp = Math.min(1.6, state.ripAmp + 0.85 * power);
+    state.ripPhase = 0;
+    state.bodyRecoilY = Math.min(0.032, state.bodyRecoilY + 0.012 * power);
+  }
+
+  function spawnHitFX(u, v, dmg, isCrit = false, label = null) {
+    const p = stageUVToCanvas(u, v);
+    state.rings.push({ x: p.x, y: p.y, r: 10, maxR: isCrit ? 95 : 62, life: 1.0, color: isCrit ? "#ffe066" : "#ff85b3" });
+    const count = isCrit ? 16 : 9;
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = (isCrit ? 190 : 125) + Math.random() * 110;
+      state.particles.push({
+        x: p.x, y: p.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 35,
+        size: (isCrit ? 6 : 4) + Math.random() * 4,
+        life: 1.0,
+        color: isCrit ? (i % 2 ? "#ffe066" : "#ff4d8d") : (i % 2 ? "#ffffff" : "#ffb3d1"),
+      });
+    }
+    state.popups.push({
+      x: p.x + (Math.random() - 0.5) * 30,
+      y: p.y - 16,
+      vy: -78,
+      text: label ? `${label} -${dmg}` : `-${dmg}`,
+      color: isCrit ? "#ffe066" : "#ffffff",
+      scale: isCrit ? 1.38 : 1.0,
+      life: 1.0,
+    });
+  }
+
+  function spawnTextPopup(u, v, text, color = "#72efdd", scale = 1.25) {
+    const p = stageUVToCanvas(u, v);
+    state.popups.push({ x: p.x, y: p.y, vy: -52, text, color, scale, life: 1.2 });
+  }
+
+  // ---------- HUD Updates ----------
+  function updateHUD() {
+    const bPct = Math.max(0, (state.bossHp / BOSS_MAX_HP) * 100);
+    bossHpFill.style.width = bPct + "%";
+    bossHpTrail.style.width = bPct + "%";
+    bossHpText.textContent = `${Math.ceil(state.bossHp)} / ${BOSS_MAX_HP}`;
+
+    const pPct = Math.max(0, (state.playerHp / PLAYER_MAX_HP) * 100);
+    playerHpFill.style.width = pPct + "%";
+    playerHpText.textContent = `${Math.ceil(state.playerHp)} / ${PLAYER_MAX_HP}`;
+    playerHpWrap.classList.toggle("low", state.playerHp <= 30);
+
+    const spPct = Math.min(100, Math.floor(state.sp));
+    spFill.style.width = spPct + "%";
+    spText.textContent = spPct + "%";
+    btnSpecial.classList.toggle("hidden", state.mode !== "battle" || spPct < 100 || state.specialRushHits > 0);
+
+    if (state.combo >= 2) {
+      comboWrap.classList.remove("hidden");
+      comboNum.textContent = String(state.combo);
+    } else {
+      comboWrap.classList.add("hidden");
+    }
+
+    counterBanner.classList.toggle("hidden", state.counterTimer <= 0 || state.mode !== "battle");
+  }
+
+  // ---------- Player Actions ----------
+  function doPunch(u = 0.5, v = 0.55, isSpecial = false) {
+    if (state.mode !== "battle") return;
+    if (!isSpecial && state.punchCooldown > 0) return;
+    if (!isSpecial && state.dodgeTimer > 0.12) return;
+
+    state.punchCooldown = 0.085;
+    const hand = state.nextHand;
+    state.nextHand = hand === "right" ? "left" : "right";
+
+    const isCounter = state.counterTimer > 0;
+    const isCrit = isSpecial || isCounter || Math.random() < 0.16;
+    const baseDmg = isSpecial ? 32 : (20 + Math.floor(Math.random() * 7));
+    const dmg = Math.round(baseDmg * (isCounter ? 2.0 : isCrit ? 1.5 : 1.0));
+
+    state.bossHp = Math.max(0, state.bossHp - dmg);
+    state.combo++;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+    state.comboTimer = 2.1;
+    if (!isSpecial) state.sp = Math.min(100, state.sp + (isCrit ? 6.5 : 4.2));
+
+    // Only swap boss pose to official hit frame if boss is NOT mid-windup or self-slap
+    if (!state.attack) {
+      state.bossPose = hand === "right" ? "boss_hit_right" : "boss_hit_left";
+      state.bossPoseTimer = 0.165;
+    }
+    state.bossFlash = isCrit ? 1.0 : 0.65;
+    state.faceExpr = isCrit ? "heavy_hit" : "hit";
+    state.faceTimer = 0.36;
+
+    state.playerPose = hand;
+    state.playerPoseTimer = 0.165;
+    state.playerOffsetX = hand === "right" ? 10 : -10;
+    state.playerOffsetY = -14;
+
+    const dirX = hand === "right" ? -1 : 1;
+    addBellyImpulse(u, v, isCrit ? 1.35 : 0.92, dirX);
+    state.shake = Math.max(state.shake, isCrit ? 9 : 4.5);
+    audio.playBellyPunch(isCrit);
+    spawnHitFX(u, v, dmg, isCrit, isCounter ? "COUNTER!" : isCrit ? "CRIT!" : null);
+
+    // Voice reaction (smart throttle so it feels lively, never spammy!)
+    if (!state.attack) {
+      if (isSpecial && state.specialRushHits === 12) {
+        audio.playVoice("heavy_" + (1 + Math.floor(Math.random() * 4)), 3);
+      } else if (isCrit && Math.random() < 0.55) {
+        audio.playVoice("heavy_" + (1 + Math.floor(Math.random() * 4)), 2);
+      } else if (Math.random() < 0.32) {
+        audio.playVoice("hit_" + (1 + Math.floor(Math.random() * 5)), 1);
+      }
+    }
+
+    checkPhaseAndVictory();
+    updateHUD();
+  }
+
+  function doDodge(dir) {
+    // dir: -1 = left, +1 = right
+    if (state.mode !== "battle") return;
+    if (state.dodgeTimer > 0.18) return;
+
+    state.dodgeDir = dir;
+    state.dodgeTimer = 0.42;
+    state.playerPose = dir > 0 ? "dodge_right" : "dodge_left";
+    state.playerPoseTimer = 0.42;
+    state.playerOffsetX = dir * 135;
+    audio.playDodge();
+
+    // Check if player timed dodge against an Overhead Slap!
+    const atk = state.attack;
+    if (atk && !atk.resolved && (atk.type === "slap_left" || atk.type === "slap_right")) {
+      const neededDir = atk.type === "slap_left" ? 1 : -1; // Left arm raised -> dodge RIGHT!
+      const remain = atk.windup - atk.t;
+      if (dir === neededDir && remain <= 0.56) {
+        // SUCCESSFUL TIMED DODGE -> OFFICIAL SELF-SLAP BELLY DAMAGE!!
+        atk.resolved = true;
+        clearWarningUI();
+        state.selfSlaps++;
+        state.sp = Math.min(100, state.sp + 24);
+        state.counterTimer = 2.6;
+
+        // Boss slams her OWN giant belly!
+        const selfDmg = 140 + (state.bossPhase - 1) * 25;
+        state.bossHp = Math.max(0, state.bossHp - selfDmg);
+        state.bossPose = atk.type === "slap_left" ? "boss_self_slap_right" : "boss_self_slap_left";
+        state.bossPoseTimer = 0.85;
+        state.playerPose = dir > 0 ? "dodge_right" : "dodge_left";
+        state.playerPoseTimer = 0.85;
+        state.playerOffsetX = 0; // Official dodge sprite is already positioned at the dodged X!
+        state.bossFlash = 1.0;
+        state.goldFlash = 0.85;
+        state.shake = 16;
+
+        addBellyImpulse(0.50, 0.59, 2.2, -dir * 1.1);
+        audio.playSelfSlap();
+        spawnHitFX(0.50, 0.57, selfDmg, true, "自爆ビンタ！");
+        spawnTextPopup(0.50, 0.40, "JUST DODGE! COUNTER!", "#ffe066", 1.35);
+
+        const vKey = "self_slap_" + (1 + Math.floor(Math.random() * 3));
+        audio.playVoice(vKey, 4);
+
+        state.attack = null;
+        state.attackCooldown = getNextAttackDelay() + 1.0;
+        checkPhaseAndVictory();
+        updateHUD();
+      }
+    }
+  }
+
+  function doGuard() {
+    if (state.mode !== "battle") return;
+    if (state.guardCooldown > 0) return;
+
+    // Crisp active guard window (0.48s) with short cooldown so player must time it!
+    state.guardActiveTimer = 0.48;
+    state.guardCooldown = 0.72;
+    state.playerPose = "guard";
+    state.playerPoseTimer = 0.48;
+    state.playerOffsetX = 0;
+    btnGuard.classList.add("guard-active");
+    setTimeout(() => btnGuard.classList.remove("guard-active"), 420);
+
+    // Check if player timed guard during Belly Thrust!
+    const atk = state.attack;
+    if (atk && !atk.resolved && atk.type === "thrust") {
+      const remain = atk.windup - atk.t;
+      if (remain <= 0.55) {
+        resolveBellyThrustGuard(remain <= 0.24);
+      }
+    }
+  }
+
+  function resolveBellyThrustGuard(isJust) {
+    const atk = state.attack;
+    if (!atk || atk.resolved) return;
+    atk.resolved = true;
+    clearWarningUI();
+
+    state.guardsOk++;
+    const chipDmg = isJust ? 4 : 8;
+    state.playerHp = Math.max(1, state.playerHp - chipDmg);
+    state.sp = Math.min(100, state.sp + (isJust ? 22 : 12));
+
+    // Switch cleanly to official Belly Thrust + Two-Hand Guard composition!
+    state.bossPose = "boss_thrust";
+    state.bossPoseTimer = 0.75;
+    state.playerPose = "guard";
+    state.playerPoseTimer = 0.75;
+    state.playerOffsetX = 0;
+    state.goldFlash = isJust ? 0.6 : 0.3;
+    state.shake = isJust ? 10 : 12;
+
+    addBellyImpulse(0.50, 0.62, 1.55, 0);
+    audio.playGuard(isJust);
+    spawnTextPopup(0.50, 0.52, isJust ? "JUST GUARD! -4" : "GUARD! -8", isJust ? "#ffe066" : "#72efdd", 1.3);
+    audio.playVoice(Math.random() < 0.5 ? "guard_ok_1" : "guard_ok_2", 3);
+
+    state.attack = null;
+    state.attackCooldown = getNextAttackDelay();
+    updateHUD();
+  }
+
+  function doSpecialRush() {
+    if (state.mode !== "battle" || state.sp < 100 || state.specialRushHits > 0) return;
+    state.sp = 0;
+    state.specialRushHits = 14;
+    state.specialRushTimer = 0;
+    state.goldFlash = 0.9;
+    spawnTextPopup(0.50, 0.42, "🔥 必殺！超連打ラッシュ！", "#ffe066", 1.35);
+    updateHUD();
+  }
+
+  // ---------- Boss AI & Phase Progression ----------
+  function getNextAttackDelay() {
+    if (state.bossPhase === 1) return 2.8 + Math.random() * 1.4;
+    if (state.bossPhase === 2) return 2.1 + Math.random() * 1.1;
+    return 1.65 + Math.random() * 0.85;
+  }
+
+  function startBossAttack() {
+    // Choose between Overhead Slap Left, Overhead Slap Right, and Belly Thrust!
+    const roll = Math.random();
+    let type;
+    if (roll < 0.36) type = "slap_left";
+    else if (roll < 0.72) type = "slap_right";
+    else type = "thrust";
+
+    const baseWu = state.bossPhase === 1 ? 1.18 : state.bossPhase === 2 ? 1.02 : 0.90;
+    state.attack = { type, t: 0, windup: baseWu, resolved: false };
+    audio.playWarning();
+
+    warnBanner.classList.remove("hidden", "thrust");
+    btnDodgeL.classList.remove("highlight");
+    btnDodgeR.classList.remove("highlight");
+    btnGuard.classList.remove("highlight");
+
+    if (type === "slap_left") {
+      state.bossPose = "boss_slap_wu_left";
+      state.bossPoseTimer = baseWu + 0.1;
+      warnText.textContent = "左からビンタ！右へ回避 →";
+      btnDodgeR.classList.add("highlight");
+      audio.playVoice("slap_wu_" + (1 + Math.floor(Math.random() * 3)), 3);
+    } else if (type === "slap_right") {
+      state.bossPose = "boss_slap_wu_right";
+      state.bossPoseTimer = baseWu + 0.1;
+      warnText.textContent = "← 右からビンタ！左へ回避";
+      btnDodgeL.classList.add("highlight");
+      audio.playVoice("slap_wu_" + (1 + Math.floor(Math.random() * 3)), 3);
+    } else {
+      state.bossPose = "boss_battle";
+      state.faceExpr = "windup";
+      state.faceTimer = baseWu + 0.2;
+      warnBanner.classList.add("thrust");
+      warnText.textContent = "下っ腹突き出し！タイミングよくガード！";
+      btnGuard.classList.add("highlight");
+      audio.playVoice(Math.random() < 0.5 ? "thrust_wu_1" : "thrust_wu_2", 3);
+    }
+  }
+
+  function clearWarningUI() {
+    warnBanner.classList.add("hidden");
+    btnDodgeL.classList.remove("highlight");
+    btnDodgeR.classList.remove("highlight");
+    btnGuard.classList.remove("highlight");
+  }
+
+  function damagePlayer(amount, label) {
+    state.playerHp = Math.max(0, state.playerHp - amount);
+    state.combo = 0;
+    state.redFlash = 0.85;
+    state.shake = 16;
+    audio.playPlayerHit();
+    spawnTextPopup(0.50, 0.72, `${label} -${amount}`, "#ff4d6d", 1.35);
+    audio.playVoice(Math.random() < 0.5 ? "player_hit_1" : "player_hit_2", 3);
+
+    if (state.playerHp <= 0) {
+      endBattle(false);
+    }
+    updateHUD();
+  }
+
+  function checkPhaseAndVictory() {
+    if (state.bossHp <= 0) {
+      endBattle(true);
+      return;
+    }
+    const ratio = state.bossHp / BOSS_MAX_HP;
+    if (state.bossPhase === 1 && ratio <= 0.50) {
+      state.bossPhase = 2;
+      phaseBadge.textContent = "PHASE 2 本気";
+      phaseBadge.className = "phase-badge p2";
+      state.bossPose = "boss_title";
+      state.bossPoseTimer = 0.9;
+      state.goldFlash = 0.7;
+      spawnTextPopup(0.50, 0.36, "🔥 PHASE 2 お姉さん本気！", "#ff85b3", 1.35);
+      audio.playVoice("phase2", 5);
+    } else if (state.bossPhase === 2 && ratio <= 0.20) {
+      state.bossPhase = 3;
+      phaseBadge.textContent = "FINAL!!";
+      phaseBadge.className = "phase-badge p3";
+      spawnTextPopup(0.50, 0.36, "⚡ FINAL PHASE!!", "#ffe066", 1.4);
+    }
+  }
+
+  function startBattle() {
+    audio.unlock();
+    state.mode = "battle";
+    state.battleStartTime = performance.now();
+    state.bossHp = BOSS_MAX_HP;
+    state.bossPhase = 1;
+    state.playerHp = PLAYER_MAX_HP;
+    state.sp = 0;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.selfSlaps = 0;
+    state.guardsOk = 0;
+    state.bossPose = "boss_battle";
+    state.bossPoseTimer = 0;
+    state.playerPose = "idle";
+    state.playerPoseTimer = 0;
+    state.playerOffsetX = 0;
+    state.playerOffsetY = 0;
+    state.faceExpr = "normal";
+    state.attack = null;
+    state.attackCooldown = 2.6;
+    state.counterTimer = 0;
+    state.specialRushHits = 0;
+    state.particles = [];
+    state.rings = [];
+    state.popups = [];
+
+    phaseBadge.textContent = "PHASE 1";
+    phaseBadge.className = "phase-badge";
+    clearWarningUI();
+
+    overlayTitle.classList.add("hidden");
+    overlayEnd.classList.add("hidden");
+    hudTop.classList.remove("hidden");
+    controlsDock.classList.remove("hidden");
+    updateHUD();
+
+    audio.playVoice(Math.random() < 0.5 ? "start_1" : "start_2", 5);
+    audio.startBgm();
+  }
+
+  function endBattle(victory) {
+    state.mode = victory ? "victory" : "gameover";
+    state.attack = null;
+    state.specialRushHits = 0;
+    clearWarningUI();
+    audio.stopBgm();
+    controlsDock.classList.add("hidden");
+    btnSpecial.classList.add("hidden");
+
+    const elapsed = ((performance.now() - state.battleStartTime) / 1000).toFixed(1);
+    statTime.textContent = elapsed + "s";
+    statCombo.textContent = String(state.maxCombo);
+    statDodge.textContent = String(state.selfSlaps);
+    statGuard.textContent = String(state.guardsOk);
+
+    if (victory) {
+      state.bossPose = "boss_battle";
+      state.faceExpr = "dizzy";
+      endKicker.textContent = "BATTLE CLEAR!";
+      endTitle.textContent = "勝利！腹肉組織を撃破！";
+      endSub.textContent = "ぷるんぷるんのお腹を攻略し、世界の平和を守った！";
+      audio.playVoice("victory_1", 6);
+    } else {
+      state.bossPose = "boss_title";
+      state.faceExpr = "windup";
+      endKicker.textContent = "DEFEATED...";
+      endTitle.textContent = "敗北…！";
+      endSub.textContent = "お姉さんのビンタと下っ腹に押し潰されてしまった…！";
+      audio.playVoice("gameover_1", 6);
+    }
+    setTimeout(() => overlayEnd.classList.remove("hidden"), 900);
+  }
+
+  // ---------- Main Update Loop ----------
+  function update(dt) {
+    state.time += dt;
+    audio.updateLipSync();
+
+    // Subtitle timer
+    if (subtitleTimer > 0) {
+      subtitleTimer -= dt;
+      if (subtitleTimer <= 0) subtitleBox.classList.add("hidden");
+    }
+
+    // Damped spring-mass belly physics (puni/boing!)
+    const kY = 190, cY = 8.8;
+    const kX = 155, cX = 8.2;
+    const kS = 210, cS = 9.4;
+    state.jvy += (-kY * state.jy - cY * state.jvy) * dt;
+    state.jy += state.jvy * dt;
+    state.jvx += (-kX * state.jx - cX * state.jvx) * dt;
+    state.jx += state.jvx * dt;
+    state.jvsq += (-kS * state.jsq - cS * state.jvsq) * dt;
+    state.jsq += state.jvsq * dt;
+
+    // Gentle idle breathing sway on belly
+    const idleSway = Math.sin(state.time * 2.4) * 0.04;
+    state.jy += (idleSway - state.jy) * dt * 1.4;
+
+    // Ripple decay
+    if (state.ripAmp > 0.002) {
+      state.ripPhase += dt;
+      state.ripAmp *= Math.exp(-dt * 4.2);
+    } else {
+      state.ripAmp = 0;
+    }
+
+    // Body recoil & flashes
+    state.bodyRecoilY *= Math.exp(-dt * 12);
+    state.bossFlash = Math.max(0, state.bossFlash - dt * 4.5);
+    state.redFlash = Math.max(0, state.redFlash - dt * 3.0);
+    state.goldFlash = Math.max(0, state.goldFlash - dt * 3.2);
+    state.shake *= Math.exp(-dt * 13);
+
+    // Blinking
+    state.blinkTimer -= dt;
+    if (state.blinkTimer <= 0) {
+      state.isBlinking = !state.isBlinking;
+      state.blinkTimer = state.isBlinking ? 0.13 : (2.6 + Math.random() * 2.4);
+    }
+
+    if (state.mode !== "battle") return;
+
+    // Timers
+    if (state.punchCooldown > 0) state.punchCooldown -= dt;
+    if (state.guardActiveTimer > 0) state.guardActiveTimer -= dt;
+    if (state.guardCooldown > 0) state.guardCooldown -= dt;
+    if (state.dodgeTimer > 0) state.dodgeTimer -= dt;
+    if (state.counterTimer > 0) {
+      state.counterTimer -= dt;
+      if (state.counterTimer <= 0) updateHUD();
+    }
+    if (state.comboTimer > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) {
+        state.combo = 0;
+        updateHUD();
+      }
+    }
+
+    // Pose return timers
+    if (state.bossPoseTimer > 0) {
+      state.bossPoseTimer -= dt;
+      if (state.bossPoseTimer <= 0 && !state.attack) {
+        state.bossPose = "boss_battle";
+      }
+    }
+    if (state.playerPoseTimer > 0) {
+      state.playerPoseTimer -= dt;
+      if (state.playerPoseTimer <= 0) {
+        state.playerPose = "idle";
+      }
+    }
+    state.playerOffsetX *= Math.exp(-dt * 10);
+    state.playerOffsetY *= Math.exp(-dt * 14);
+
+    if (state.faceTimer > 0) {
+      state.faceTimer -= dt;
+      if (state.faceTimer <= 0) state.faceExpr = "normal";
+    }
+
+    // Special Rush auto-punches
+    if (state.specialRushHits > 0) {
+      state.specialRushTimer -= dt;
+      if (state.specialRushTimer <= 0) {
+        state.specialRushHits--;
+        state.specialRushTimer = 0.095;
+        const ru = 0.38 + Math.random() * 0.24;
+        const rv = 0.50 + Math.random() * 0.12;
+        doPunch(ru, rv, true);
+      }
+    }
+
+    // Boss Attack State Machine
+    if (state.attack) {
+      const atk = state.attack;
+      atk.t += dt;
+      if (atk.type === "thrust") {
+        // Belly swells dramatically during thrust telegraph!
+        const p = Math.min(1, atk.t / atk.windup);
+        state.swell = Math.sin(p * Math.PI * 0.85) * 1.15;
+      } else {
+        state.swell *= Math.exp(-dt * 8);
+      }
+
+      if (atk.t >= atk.windup && !atk.resolved) {
+        if (atk.type === "thrust") {
+          if (state.guardActiveTimer > 0) {
+            resolveBellyThrustGuard(false);
+          } else {
+            atk.resolved = true;
+            clearWarningUI();
+            state.bossPose = "boss_thrust";
+            state.bossPoseTimer = 0.55;
+            state.swell = 0;
+            addBellyImpulse(0.50, 0.60, 1.4, 0);
+            damagePlayer(28, "下っ腹直撃！");
+            state.attack = null;
+            state.attackCooldown = getNextAttackDelay();
+          }
+        } else {
+          // Overhead slap landed (player failed to dodge in time or dodged wrong side!)
+          atk.resolved = true;
+          clearWarningUI();
+          state.bossPose = "boss_battle";
+          damagePlayer(22, "ビンタ直撃！");
+          state.attack = null;
+          state.attackCooldown = getNextAttackDelay();
+        }
+      }
+    } else {
+      state.swell *= Math.exp(-dt * 8);
+      if (state.specialRushHits === 0) {
+        state.attackCooldown -= dt;
+        if (state.attackCooldown <= 0) startBossAttack();
+      }
+    }
+
+    // Update particles, rings, popups
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 420 * dt;
+      p.life -= dt * 2.4;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.rings.length - 1; i >= 0; i--) {
+      const r = state.rings[i];
+      r.r += (r.maxR - r.r) * Math.min(1, dt * 14);
+      r.life -= dt * 3.1;
+      if (r.life <= 0) state.rings.splice(i, 1);
+    }
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.y += pop.vy * dt;
+      pop.vy *= Math.exp(-dt * 3.5);
+      pop.life -= dt * 1.45;
+      if (pop.life <= 0) state.popups.splice(i, 1);
+    }
+  }
+
+  // ---------- Render Loop ----------
+  function render() {
+    const gl = renderer.gl;
+    const { sx, sy, cx, cy } = stageToClipScale();
+    const bgS = bgCoverScale();
+    const shakeX = (Math.random() - 0.5) * state.shake * 2;
+    const shakeY = (Math.random() - 0.5) * state.shake * 2;
+    const shClipX = (shakeX / viewW) * 2;
+    const shClipY = -(shakeY / viewH) * 2;
+
+    // Gentle whole-body breathing motion (independent of static bg!)
+    const breathY = Math.sin(state.time * 2.1) * 0.0055;
+    const bossOffX = cx + shClipX;
+    const bossOffY = cy + shClipY + (breathY + state.bodyRecoilY) * sy * 2;
+
+    if (gl) {
+      gl.clearColor(0.06, 0.08, 0.12, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+
+      // 1. Static Studio Background (100% viewport cover, NEVER warps or stretches!)
+      renderer.drawQuad("bg", shClipX * 0.3, shClipY * 0.3, bgS.sx, bgS.sy, 0);
+
+      // 2. Boss Mesh (belly-only jiggle physics!)
+      renderer.drawBossMesh(
+        state.bossPose,
+        bossOffX, bossOffY,
+        sx, sy,
+        state.jx, state.jy, state.jsq, state.swell,
+        state.hitU, state.hitV, state.ripAmp, state.ripPhase,
+        state.bossFlash
+      );
+
+      // 3. Seamless Pixel-Matched Face Expression Overlay (on boss_battle & boss_title)
+      if ((state.bossPose === "boss_battle" || state.bossPose === "boss_title") && faceMeta) {
+        let fKey = "face_normal";
+        if (state.mode === "victory" || (state.mode === "battle" && state.bossHp / BOSS_MAX_HP <= 0.20 && state.faceExpr === "normal")) {
+          fKey = "face_dizzy";
+        } else if (state.faceExpr !== "normal") {
+          fKey = "face_" + state.faceExpr;
+        } else if (audio.mouthOpen) {
+          fKey = "face_talk";
+        } else if (state.isBlinking) {
+          fKey = "face_blink";
+        }
+
+        const fxCenterU = (faceMeta.x + faceMeta.w * 0.5) / STAGE_W;
+        const fyCenterV = (faceMeta.y + faceMeta.h * 0.5) / STAGE_H;
+        const fScaleX = (faceMeta.w / STAGE_W) * sx;
+        const fScaleY = (faceMeta.h / STAGE_H) * sy;
+        const fOffX = bossOffX + (fxCenterU * 2 - 1) * sx;
+        const fOffY = bossOffY + (1 - fyCenterV * 2) * sy;
+        renderer.drawQuad(fKey, fOffX, fOffY, fScaleX, fScaleY, state.bossFlash);
+      }
+
+      // 4. Foreground Player Sprite (hidden on title screen so clean belly-hold pose shines!)
+      if (state.mode !== "title" && playerMeta) {
+        const pKey = state.playerPose;
+        const pm = playerMeta[pKey] || playerMeta.idle;
+        const texKey = "player_" + pKey;
+        const bobY = pKey === "idle" ? Math.sin(state.time * 4.2) * 5 : 0;
+        const pxCenterU = (pm.x + pm.w * 0.5 + state.playerOffsetX) / STAGE_W;
+        const pyCenterV = (pm.y + pm.h * 0.5 + state.playerOffsetY + bobY) / STAGE_H;
+        const pScaleX = (pm.w / STAGE_W) * sx;
+        const pScaleY = (pm.h / STAGE_H) * sy;
+        const pOffX = cx + shClipX + (pxCenterU * 2 - 1) * sx;
+        const pOffY = cy + shClipY + (1 - pyCenterV * 2) * sy;
+        renderer.drawQuad(texKey, pOffX, pOffY, pScaleX, pScaleY, 0);
+      }
+    } else if (renderer.ctx2d) {
+      // Canvas 2D fallback
+      const ctx = renderer.ctx2d;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, viewW, viewH);
+      if (images.bg) ctx.drawImage(images.bg, stageRect.x, stageRect.y, stageRect.w, stageRect.h);
+      const bImg = images[state.bossPose];
+      if (bImg) ctx.drawImage(bImg, stageRect.x, stageRect.y - (breathY + state.bodyRecoilY) * stageRect.h, stageRect.w, stageRect.h);
+      ctx.restore();
+    }
+
+    // ---------- 2D FX Overlay (Rings, Sparks, Timing Ring, Damage Popups) ----------
+    fxCtx.save();
+    fxCtx.scale(dpr, dpr);
+    fxCtx.clearRect(0, 0, viewW, viewH);
+
+    // Attack Telegraph Visuals on Canvas
+    if (state.mode === "battle" && state.attack && !state.attack.resolved) {
+      const atk = state.attack;
+      const prog = Math.min(1, atk.t / atk.windup);
+      const remain = atk.windup - atk.t;
+
+      if (atk.type === "thrust") {
+        // Shrinking Golden/Magenta Guard Timing Ring centered on her giant belly!
+        const c = stageUVToCanvas(0.50, 0.58);
+        const outerR = 135 * (1 - prog * 0.65);
+        const targetR = 52;
+        const inWindow = remain <= 0.55;
+
+        fxCtx.beginPath();
+        fxCtx.arc(c.x, c.y, targetR, 0, Math.PI * 2);
+        fxCtx.strokeStyle = inWindow ? "rgba(114, 239, 221, 0.95)" : "rgba(255, 255, 255, 0.45)";
+        fxCtx.lineWidth = inWindow ? 6 : 3;
+        fxCtx.stroke();
+
+        fxCtx.beginPath();
+        fxCtx.arc(c.x, c.y, outerR, 0, Math.PI * 2);
+        fxCtx.strokeStyle = inWindow ? "#ffe066" : "#ff4d8d";
+        fxCtx.lineWidth = 7;
+        fxCtx.stroke();
+      } else {
+        // Directional Slap Danger Arrow + Timing Ring!
+        const fromLeft = atk.type === "slap_left";
+        const c = stageUVToCanvas(fromLeft ? 0.30 : 0.70, 0.42);
+        const ringR = 88 * (1 - prog * 0.62);
+        const inWindow = remain <= 0.56;
+        fxCtx.beginPath();
+        fxCtx.arc(c.x, c.y, ringR, 0, Math.PI * 2);
+        fxCtx.strokeStyle = inWindow ? "#ffe066" : "rgba(255, 60, 95, 0.85)";
+        fxCtx.lineWidth = 6;
+        fxCtx.stroke();
+      }
+    }
+
+    // Impact rings
+    for (const r of state.rings) {
+      fxCtx.beginPath();
+      fxCtx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      fxCtx.strokeStyle = r.color;
+      fxCtx.globalAlpha = Math.max(0, r.life);
+      fxCtx.lineWidth = 4 * r.life;
+      fxCtx.stroke();
+    }
+    fxCtx.globalAlpha = 1;
+
+    // Hit spark particles
+    for (const p of state.particles) {
+      fxCtx.globalAlpha = Math.max(0, p.life);
+      fxCtx.fillStyle = p.color;
+      fxCtx.beginPath();
+      fxCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+    fxCtx.globalAlpha = 1;
+
+    // Floating damage & action popups
+    fxCtx.textAlign = "center";
+    fxCtx.textBaseline = "middle";
+    for (const pop of state.popups) {
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.min(1, pop.life * 1.4);
+      const fontSize = Math.round(22 * pop.scale);
+      fxCtx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif`;
+      fxCtx.lineWidth = 5;
+      fxCtx.strokeStyle = "rgba(15, 10, 22, 0.92)";
+      fxCtx.strokeText(pop.text, pop.x, pop.y);
+      fxCtx.fillStyle = pop.color;
+      fxCtx.fillText(pop.text, pop.x, pop.y);
+      fxCtx.restore();
+    }
+
+    // Screen flashes (damage red / counter gold)
+    if (state.redFlash > 0.01) {
+      fxCtx.fillStyle = `rgba(255, 25, 65, ${state.redFlash * 0.42})`;
+      fxCtx.fillRect(0, 0, viewW, viewH);
+    }
+    if (state.goldFlash > 0.01) {
+      fxCtx.fillStyle = `rgba(255, 225, 100, ${state.goldFlash * 0.28})`;
+      fxCtx.fillRect(0, 0, viewW, viewH);
+    }
+
+    fxCtx.restore();
+  }
+
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- Input Handlers (Tap Belly + Swipe Dodge + Buttons + Keyboard) ----------
+  let touchStartX = 0, touchStartY = 0, swiped = false;
+
+  glCanvas.addEventListener("pointerdown", (e) => {
+    if (state.mode !== "battle") return;
+    audio.unlock();
+    touchStartX = e.clientX;
+    touchStartY = e.clientY;
+    swiped = false;
+
+    const uv = clientToStageUV(e.clientX, e.clientY);
+    doPunch(uv.u, uv.v, false);
+  });
+
+  glCanvas.addEventListener("pointermove", (e) => {
+    if (state.mode !== "battle" || swiped || !(e.buttons & 1)) return;
+    const dx = e.clientX - touchStartX;
+    const dy = e.clientY - touchStartY;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swiped = true;
+      doDodge(dx > 0 ? 1 : -1);
+    }
+  });
+
+  btnDodgeL.addEventListener("pointerdown", (e) => { e.stopPropagation(); audio.unlock(); doDodge(-1); });
+  btnDodgeR.addEventListener("pointerdown", (e) => { e.stopPropagation(); audio.unlock(); doDodge(1); });
+  btnGuard.addEventListener("pointerdown", (e) => { e.stopPropagation(); audio.unlock(); doGuard(); });
+  btnSpecial.addEventListener("pointerdown", (e) => { e.stopPropagation(); audio.unlock(); doSpecialRush(); });
+
+  btnStart.addEventListener("click", () => startBattle());
+  btnRetry.addEventListener("click", () => startBattle());
+
+  btnBgm.addEventListener("click", () => {
+    audio.bgmEnabled = !audio.bgmEnabled;
+    btnBgm.classList.toggle("muted", !audio.bgmEnabled);
+    if (audio.bgmEnabled && state.mode === "battle") audio.startBgm();
+    else audio.stopBgm();
+  });
+
+  btnSfx.addEventListener("click", () => {
+    audio.sfxEnabled = !audio.sfxEnabled;
+    btnSfx.classList.toggle("muted", !audio.sfxEnabled);
+    btnSfx.textContent = audio.sfxEnabled ? "🔊" : "🔇";
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (state.mode !== "battle") {
+      if (e.code === "Space" || e.code === "Enter") {
+        if (!btnStart.disabled && state.mode === "title") startBattle();
+      }
+      return;
+    }
+    if (e.code === "ArrowLeft" || e.code === "KeyA") doDodge(-1);
+    else if (e.code === "ArrowRight" || e.code === "KeyD") doDodge(1);
+    else if (e.code === "ArrowDown" || e.code === "KeyS" || e.code === "Space") { e.preventDefault(); doGuard(); }
+    else if (e.code === "KeyJ" || e.code === "KeyK" || e.code === "Enter") doPunch(0.45 + Math.random() * 0.1, 0.54 + Math.random() * 0.05, false);
+    else if (e.code === "KeyE" || e.code === "ShiftLeft") doSpecialRush();
+  });
+
+  // ---------- Boot & Asset Loading ----------
+  async function boot() {
+    btnStart.disabled = true;
+    resize();
+    renderer.init();
+
+    const [pm, fm, vm] = await Promise.all([
+      fetch("assets/img/player_meta.json").then(r => r.json()),
+      fetch("assets/img/face_meta.json").then(r => r.json()),
+      fetch("assets/voice/voices.json").then(r => r.json()),
+    ]);
+    playerMeta = pm;
+    faceMeta = fm;
+    voiceMeta = vm;
+
+    const entries = Object.entries(IMG_LIST);
+    let loaded = 0;
+    await Promise.all(entries.map(([key, url]) => new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        images[key] = img;
+        renderer.uploadTexture(key, img);
+        loaded++;
+        loadStatus.textContent = `素材読み込み中... (${loaded}/${entries.length})`;
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = url;
+    })));
+
+    loadStatus.textContent = "準備完了！タップして音声ONでバトル開始！";
+    btnStart.disabled = false;
+    requestAnimationFrame(loop);
+  }
+
+  boot();
+})();

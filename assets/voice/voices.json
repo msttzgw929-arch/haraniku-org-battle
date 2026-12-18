@@ -1,0 +1,142 @@
+{
+  "title_1": {
+    "file": "assets/voice/title_1.mp3",
+    "text": "あらあら、可愛いボウヤね？ 腹肉組織に逆らうつもりかしら？",
+    "duration": 4.88
+  },
+  "title_2": {
+    "file": "assets/voice/title_2.mp3",
+    "text": "ふふっ…私のお腹で、世界ごと押し潰してあげるわよ？",
+    "duration": 4.91
+  },
+  "start_1": {
+    "file": "assets/voice/start_1.mp3",
+    "text": "さぁ、かかってきなさい？ どこからでも受けて立ってあげるわっ！",
+    "duration": 4.15
+  },
+  "start_2": {
+    "file": "assets/voice/start_2.mp3",
+    "text": "後悔しても知らないわよ…？ 覚悟はいいかしら？",
+    "duration": 3.53
+  },
+  "hit_1": {
+    "file": "assets/voice/hit_1.mp3",
+    "text": "きゃっ…！ ちょっと、お腹ばっかり…！",
+    "duration": 2.25
+  },
+  "hit_2": {
+    "file": "assets/voice/hit_2.mp3",
+    "text": "んっ…もうっ、乱暴ねっ…！",
+    "duration": 2.06
+  },
+  "hit_3": {
+    "file": "assets/voice/hit_3.mp3",
+    "text": "あふっ…やだ、揺れちゃうでしょっ…！",
+    "duration": 2.64
+  },
+  "hit_4": {
+    "file": "assets/voice/hit_4.mp3",
+    "text": "もぅ…くすぐったいじゃないっ…！",
+    "duration": 1.99
+  },
+  "hit_5": {
+    "file": "assets/voice/hit_5.mp3",
+    "text": "あっ…そこ、柔らかいのよっ…！",
+    "duration": 2.61
+  },
+  "heavy_1": {
+    "file": "assets/voice/heavy_1.mp3",
+    "text": "ひゃぁっ…！ お腹が、ぷるんぷるん揺れすぎちゃうっ…！",
+    "duration": 3.34
+  },
+  "heavy_2": {
+    "file": "assets/voice/heavy_2.mp3",
+    "text": "うぅっ…！ ちょっと待って、連打はずるいわよっ…！",
+    "duration": 3.08
+  },
+  "heavy_3": {
+    "file": "assets/voice/heavy_3.mp3",
+    "text": "あっ、だめぇっ…そんなに奥まで叩かれたらっ…！",
+    "duration": 3.37
+  },
+  "heavy_4": {
+    "file": "assets/voice/heavy_4.mp3",
+    "text": "はぁっ…んんっ…！ 効いちゃうじゃないっ…！",
+    "duration": 2.82
+  },
+  "slap_wu_1": {
+    "file": "assets/voice/slap_wu_1.mp3",
+    "text": "あらあら、調子に乗ってるわね…？ お仕置きよっ！",
+    "duration": 3.34
+  },
+  "slap_wu_2": {
+    "file": "assets/voice/slap_wu_2.mp3",
+    "text": "上から行くわよ〜っ！ 避けられるかしら？",
+    "duration": 2.61
+  },
+  "slap_wu_3": {
+    "file": "assets/voice/slap_wu_3.mp3",
+    "text": "はいっ、おとなしくしなさいっ！",
+    "duration": 2.09
+  },
+  "self_slap_1": {
+    "file": "assets/voice/self_slap_1.mp3",
+    "text": "きゃぁっ！？ い、痛ぁい…自分のお腹叩いちゃったじゃないっ…！",
+    "duration": 3.58
+  },
+  "self_slap_2": {
+    "file": "assets/voice/self_slap_2.mp3",
+    "text": "あぁっ…！ 避けるなんて…自分のお腹が揺れすぎちゃうっ…！",
+    "duration": 3.94
+  },
+  "self_slap_3": {
+    "file": "assets/voice/self_slap_3.mp3",
+    "text": "ひゃんっ！？ ちょっ、避けないでよぉ…自分のビンタが効いちゃったじゃないっ…！",
+    "duration": 4.39
+  },
+  "thrust_wu_1": {
+    "file": "assets/voice/thrust_wu_1.mp3",
+    "text": "いくわよっ…！ 超メタボ下っ腹で、押し潰してあげるわっ！",
+    "duration": 4.18
+  },
+  "thrust_wu_2": {
+    "file": "assets/voice/thrust_wu_2.mp3",
+    "text": "さぁ、私のお腹…受け止められるかしら？",
+    "duration": 3.53
+  },
+  "guard_ok_1": {
+    "file": "assets/voice/guard_ok_1.mp3",
+    "text": "えっ、両手で受け止めたの！？ なかなかやるじゃないっ…！",
+    "duration": 3.63
+  },
+  "guard_ok_2": {
+    "file": "assets/voice/guard_ok_2.mp3",
+    "text": "あらっ、しっかりガードするなんて…生意気ね〜っ！",
+    "duration": 3.66
+  },
+  "player_hit_1": {
+    "file": "assets/voice/player_hit_1.mp3",
+    "text": "ふふっ、まだまだ甘いわね？",
+    "duration": 2.46
+  },
+  "player_hit_2": {
+    "file": "assets/voice/player_hit_2.mp3",
+    "text": "ほらほら、もっとしっかり避けなさい？",
+    "duration": 2.72
+  },
+  "phase2": {
+    "file": "assets/voice/phase2.mp3",
+    "text": "本気を出させちゃうのね…？ このお腹で世界ごと押し潰してあげるわっ！",
+    "duration": 4.96
+  },
+  "victory_1": {
+    "file": "assets/voice/victory_1.mp3",
+    "text": "あぁっ…もう、お腹が揺れすぎて動けないわ…あなたの勝ちよっ…！",
+    "duration": 5.28
+  },
+  "gameover_1": {
+    "file": "assets/voice/gameover_1.mp3",
+    "text": "ふふっ、やっぱりお姉さんには敵わなかったわね？ また挑戦してね？",
+    "duration": 5.38
+  }
+}
