@@ -62,6 +62,8 @@
     boss_self_slap_right: "assets/img/boss_self_slap_right.png",
     boss_slap_wu_right: "assets/img/boss_slap_wu_right.png",
     boss_self_slap_left: "assets/img/boss_self_slap_left.png",
+    boss_self_slap_left_arm: "assets/img/boss_self_slap_left_arm.png",
+    boss_self_slap_right_arm: "assets/img/boss_self_slap_right_arm.png",
     boss_defeated: "assets/img/boss_defeated.jpg",
     player_idle: "assets/img/player.png",
     player_right: "assets/img/player_punch_right.png",
@@ -130,7 +132,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=6");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=7");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -141,7 +143,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=6");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=7");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -156,7 +158,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=6";
+      const url = "assets/sfx/player_punch.mp3?v=7";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -168,7 +170,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=6";
+      const url = "assets/sfx/self_slap.mp3?v=7";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -189,7 +191,7 @@
       for (const k of keys) {
         if (this.buffers[k]) continue;
         try {
-          const resp = await fetch(voiceMeta[k].file + "?v=6");
+          const resp = await fetch(voiceMeta[k].file + "?v=7");
           const arr = await resp.arrayBuffer();
           this.buffers[k] = await this.ctx.decodeAudioData(arr);
         } catch (_) {}
@@ -227,12 +229,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=6");
+        const el = new Audio(info.file + "?v=7");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[key]) {
-          fetch(info.file + "?v=6").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+          fetch(info.file + "?v=7").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
         }
       }
     },
@@ -1533,6 +1535,12 @@
         state.bossFlash
       );
 
+      // 2b. Rigid slapping-arm overlay for self-slap poses (no belly mesh distortion, moves only with the body)
+      const armKey = state.bossPose + "_arm";
+      if ((state.bossPose === "boss_self_slap_left" || state.bossPose === "boss_self_slap_right") && renderer.textures[armKey]) {
+        renderer.drawQuad(armKey, bossOffX, bossOffY, sx, sy, state.bossFlash);
+      }
+
       // 3. Seamless Pixel-Matched Face Expression Overlay (on boss_battle & boss_title)
       if ((state.bossPose === "boss_battle" || state.bossPose === "boss_title") && faceMeta) {
         let fKey = "face_normal";
@@ -1578,6 +1586,8 @@
       if (images.bg) ctx.drawImage(images.bg, stageRect.x, stageRect.y, stageRect.w, stageRect.h);
       const bImg = images[state.bossPose];
       if (bImg) ctx.drawImage(bImg, stageRect.x, stageRect.y - (breathY + state.bodyRecoilY) * stageRect.h, stageRect.w, stageRect.h);
+      const aImg = images[state.bossPose + "_arm"];
+      if (bImg && aImg && (state.bossPose === "boss_self_slap_left" || state.bossPose === "boss_self_slap_right")) ctx.drawImage(aImg, stageRect.x, stageRect.y - (breathY + state.bodyRecoilY) * stageRect.h, stageRect.w, stageRect.h);
       ctx.restore();
     }
 
@@ -1764,9 +1774,9 @@
     renderer.init();
 
     const [pm, fm, vm] = await Promise.all([
-      fetch("assets/img/player_meta.json?v=6").then(r => r.json()),
-      fetch("assets/img/face_meta.json?v=6").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=6").then(r => r.json()),
+      fetch("assets/img/player_meta.json?v=7").then(r => r.json()),
+      fetch("assets/img/face_meta.json?v=7").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=7").then(r => r.json()),
     ]);
     playerMeta = pm;
     faceMeta = fm;
@@ -1784,7 +1794,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=6";
+      img.src = url + "?v=7";
     })));
 
     loadStatus.textContent = "準備完了！タップして音声ONでバトル開始！";
