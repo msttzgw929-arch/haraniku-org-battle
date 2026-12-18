@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>メタボリオンを打ち破れ！</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='50'%3E%F0%9F%92%A5%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <div id="app">
@@ -96,10 +96,12 @@
       <div id="overlay-story" class="overlay hidden" data-slide="0">
         <button id="btn-story-skip" class="story-skip" type="button">スキップ ⏭</button>
         <div class="story-bg" aria-hidden="true"></div>
-        <img class="story-cut" data-cut="2" src="assets/img/story_misa_1.jpg?v=9" alt="" draggable="false" />
-        <img class="story-cut" data-cut="3" src="assets/img/story_misa_2.jpg?v=9" alt="" draggable="false" />
-        <img class="story-cut" data-cut="4" src="assets/img/story_misa_3.jpg?v=9" alt="" draggable="false" />
-        <img class="story-cut" data-cut="5" src="assets/img/story_misa_4.jpg?v=9" alt="" draggable="false" />
+        <div class="story-cut-stage" aria-hidden="true">
+          <img class="story-cut" data-cut="2" src="assets/img/story_misa_1.jpg?v=10" alt="" draggable="false" />
+          <img class="story-cut" data-cut="3" src="assets/img/story_misa_2.jpg?v=10" alt="" draggable="false" />
+          <img class="story-cut" data-cut="4" src="assets/img/story_misa_3.jpg?v=10" alt="" draggable="false" />
+          <img class="story-cut" data-cut="5" src="assets/img/story_misa_4.jpg?v=10" alt="" draggable="false" />
+        </div>
         <div class="story-card">
           <div class="story-slides">
             <section class="story-slide active" data-i="0">
@@ -111,20 +113,28 @@
               <p class="story-text">誰もが恐怖に震える中、ひとりの青年が決心する。<span class="story-quote">「このまま好き勝手にはさせない。俺が必ず、『メタボリオン』を壊滅させてみせる！」</span>鍛え上げた拳と俊敏な動きだけを頼りに、青年は単身で組織の拠点へ乗り込んだ。</p>
             </section>
             <section class="story-slide story-cut-slide" data-i="2">
-              <div class="story-kicker">STAGE 1：幹部・ミサ登場</div>
-              <p class="story-text">崩壊した街のど真ん中に立ちはだかる巨体――メタボリオン幹部<strong>「ミサ」</strong>。彼女は抵抗する人々を容赦なく捕らえ、その口へと放り込んでいた…！</p>
+              <div class="story-bubble">
+                <div class="bubble-name"><span class="bubble-who">ミサ</span><span class="bubble-stage">STAGE 1：幹部・ミサ登場</span></div>
+                <p class="story-text bubble-text">「ふふっ、逃げても無駄よ…そのまま丸呑みにしてあげる！」</p>
+              </div>
             </section>
             <section class="story-slide story-cut-slide" data-i="3">
-              <div class="story-kicker">STAGE 1：幹部・ミサ</div>
-              <p class="story-text"><span class="story-quote">「んっ……ぐっ……！」</span>喉を大きく膨らませ、街の者をそのまま丸呑みにしていくミサ。</p>
+              <div class="story-bubble">
+                <div class="bubble-name"><span class="bubble-who">ミサ</span><span class="bubble-stage">STAGE 1：幹部・ミサ</span></div>
+                <p class="story-text bubble-text">「んっ……ぐっ……！ あと少しね……！」</p>
+              </div>
             </section>
             <section class="story-slide story-cut-slide" data-i="4">
-              <div class="story-kicker">STAGE 1：幹部・ミサ</div>
-              <p class="story-text"><span class="story-quote">「ごっくん……♪ ふふっ、なかなか美味しかったわよ」</span>満足そうに舌なめずりをするミサの超メタボ下っ腹が、不気味に存在感を放つ。</p>
+              <div class="story-bubble">
+                <div class="bubble-name"><span class="bubble-who">ミサ</span><span class="bubble-stage">STAGE 1：幹部・ミサ</span></div>
+                <p class="story-text bubble-text">「ごっくん……♪ ふふっ、なかなか美味しかったわよ」</p>
+              </div>
             </section>
             <section class="story-slide story-cut-slide" data-i="5">
-              <div class="story-kicker">STAGE 1：幹部・ミサ</div>
-              <p class="story-text"><span class="story-quote">「あら、まだ生き残りがいたの？ 幹部最弱の私で十分よ――次はお前の番ね！」</span>青年を見下ろすミサとの、負けられない戦いが今始まる！</p>
+              <div class="story-bubble">
+                <div class="bubble-name"><span class="bubble-who">ミサ</span><span class="bubble-stage">STAGE 1：幹部・ミサ</span></div>
+                <p class="story-text bubble-text">「あら、まだ生き残りがいたの？ 幹部最弱の私で十分よ――次はお前の番ね！」</p>
+              </div>
             </section>
           </div>
           <div class="story-foot">
@@ -152,6 +162,6 @@
       </div>
     </div>
   </div>
-  <script src="game.js?v=9"></script>
+  <script src="game.js?v=10"></script>
 </body>
 </html>

@@ -132,7 +132,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=9");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=10");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -143,7 +143,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=9");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=10");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -158,7 +158,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=9";
+      const url = "assets/sfx/player_punch.mp3?v=10";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -170,7 +170,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=9";
+      const url = "assets/sfx/self_slap.mp3?v=10";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -191,7 +191,7 @@
       for (const k of keys) {
         if (this.buffers[k]) continue;
         try {
-          const resp = await fetch(voiceMeta[k].file + "?v=9");
+          const resp = await fetch(voiceMeta[k].file + "?v=10");
           const arr = await resp.arrayBuffer();
           this.buffers[k] = await this.ctx.decodeAudioData(arr);
         } catch (_) {}
@@ -229,12 +229,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=9");
+        const el = new Audio(info.file + "?v=10");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[key]) {
-          fetch(info.file + "?v=9").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+          fetch(info.file + "?v=10").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
         }
       }
     },
@@ -1757,7 +1757,7 @@
     btnStoryNext.textContent = i === storySlides.length - 1 ? (storyFromTitle ? "ミサに挑む！" : "タイトルへ戻る") : "次へ ▶";
   }
   // v9: preload Misa story cuts so they never flash white
-  [1, 2, 3, 4].forEach((n) => { const im = new Image(); im.src = "assets/img/story_misa_" + n + ".jpg?v=9"; if (im.decode) im.decode().catch(() => {}); });
+  [1, 2, 3, 4].forEach((n) => { const im = new Image(); im.src = "assets/img/story_misa_" + n + ".jpg?v=10"; if (im.decode) im.decode().catch(() => {}); });
   function openStory(fromTitle) {
     if (btnStart.disabled) return;
     audio.unlock();
@@ -1823,9 +1823,9 @@
     renderer.init();
 
     const [pm, fm, vm] = await Promise.all([
-      fetch("assets/img/player_meta.json?v=9").then(r => r.json()),
-      fetch("assets/img/face_meta.json?v=9").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=9").then(r => r.json()),
+      fetch("assets/img/player_meta.json?v=10").then(r => r.json()),
+      fetch("assets/img/face_meta.json?v=10").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=10").then(r => r.json()),
     ]);
     playerMeta = pm;
     faceMeta = fm;
@@ -1843,7 +1843,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=9";
+      img.src = url + "?v=10";
     })));
 
     loadStatus.textContent = "準備完了！タップして音声ONでバトル開始！";

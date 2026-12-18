@@ -633,7 +633,7 @@ html, body {
 }
 #overlay-story .story-bg {
   position: absolute; inset: 0; opacity: 0;
-  background: url("assets/img/boss_title.png?v=9") center 8% / cover no-repeat;
+  background: url("assets/img/boss_title.png?v=10") center 8% / cover no-repeat;
   transition: opacity 0.5s ease; pointer-events: none;
 }
 
@@ -710,4 +710,55 @@ html, body {
 #overlay-story.misa-cut .primary-btn { padding: 11px 12px; }
 @media (max-height: 600px) {
   #overlay-story.misa-cut .story-text { font-size: 12.5px; line-height: 1.5; }
+}
+
+/* ===== v10: Misa cuts — illustration on top, speech bubble fully below ===== */
+#overlay-story.misa-cut { flex-direction: column; align-items: stretch; background: #07050d; }
+#overlay-story.misa-cut::after { display: none; }
+.story-cut-stage { display: none; }
+#overlay-story.misa-cut .story-cut-stage {
+  display: block; position: relative; flex: 1 1 auto; min-height: 0; width: 100%;
+  padding-top: env(safe-area-inset-top, 0px); box-sizing: border-box;
+}
+#overlay-story.misa-cut .story-cut { position: absolute; inset: 0; top: env(safe-area-inset-top, 0px); height: auto; object-fit: contain; object-position: center center; }
+#overlay-story.misa-cut .story-card {
+  flex: 0 0 auto; height: auto; justify-content: flex-end;
+  padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 6px);
+  background: linear-gradient(180deg, #07050d 0%, #120a1c 100%);
+}
+#overlay-story.misa-cut .story-slides { margin: 8px 0 6px; }
+#overlay-story.misa-cut .story-slide { padding: 0; background: none; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.story-bubble {
+  position: relative; margin-top: 9px; padding: 9px 13px 10px;
+  border-radius: 16px; background: #fff7fb; border: 2.5px solid #ff5c9a;
+  box-shadow: 0 4px 16px rgba(255, 92, 154, 0.28);
+}
+.story-bubble::before, .story-bubble::after {
+  content: ""; position: absolute; left: 34px; width: 0; height: 0; border-style: solid;
+}
+.story-bubble::before { top: -13px; border-width: 0 9px 13px 9px; border-color: transparent transparent #ff5c9a transparent; }
+.story-bubble::after { top: -9px; left: 36px; border-width: 0 7px 10px 7px; border-color: transparent transparent #fff7fb transparent; }
+.bubble-name {
+  position: absolute; top: -11px; left: 56px; display: flex; align-items: center; gap: 6px;
+}
+.bubble-who {
+  padding: 1px 11px; border-radius: 999px; background: linear-gradient(135deg, #ff3f86, #ff7a3d);
+  color: #fff; font-size: 12px; font-weight: 900; letter-spacing: 0.1em; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+}
+.bubble-stage {
+  padding: 1px 8px; border-radius: 999px; background: #1a0f24; color: #ffb3d0;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.08em; border: 1px solid rgba(255,120,175,0.6);
+}
+#overlay-story.misa-cut .bubble-text {
+  color: #2a0f22; font-size: 14.5px; line-height: 1.5; font-weight: 700; text-shadow: none;
+  min-height: 3em;
+}
+#overlay-story.misa-cut .story-foot { flex-direction: row; justify-content: center; gap: 12px; }
+#overlay-story.misa-cut .story-dots { flex: 0 0 auto; }
+#overlay-story.misa-cut .story-dots span { background: rgba(255,255,255,0.3); }
+#overlay-story.misa-cut #btn-story-next { flex: 1 1 auto; max-width: 240px; padding: 10px 12px; font-size: 16px; }
+#overlay-story.misa-cut .story-hint { display: none; }
+@media (max-height: 600px) {
+  #overlay-story.misa-cut .bubble-text { font-size: 13px; }
+  #overlay-story.misa-cut #btn-story-next { padding: 8px 12px; }
 }
