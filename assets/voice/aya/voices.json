@@ -1,0 +1,142 @@
+{
+  "title_1": {
+    "file": "assets/voice/aya/title_1.mp3",
+    "text": "ごきげんよう。幹部アヤですわ。ミサの代わりに、私がじきじきにお相手いたしましょう。",
+    "duration": 8.18
+  },
+  "title_2": {
+    "file": "assets/voice/aya/title_2.mp3",
+    "text": "あら、私に挑むおつもり？ 高貴なこのお腹の重み、たっぷり味わわせてあげますわ。",
+    "duration": 8.57
+  },
+  "start_1": {
+    "file": "assets/voice/aya/start_1.mp3",
+    "text": "ようこそ、下賎な挑戦者さん。幹部アヤの格の違い、その身で思い知るといいわ。",
+    "duration": 7.34
+  },
+  "start_2": {
+    "file": "assets/voice/aya/start_2.mp3",
+    "text": "ミサを倒したくらいで浮かれて？ 私の完璧な下っ腹の前では、無力ですわよ。",
+    "duration": 7.76
+  },
+  "hit_1": {
+    "file": "assets/voice/aya/hit_1.mp3",
+    "text": "んっ…！",
+    "duration": 1.18
+  },
+  "hit_2": {
+    "file": "assets/voice/aya/hit_2.mp3",
+    "text": "無礼者めっ！",
+    "duration": 1.07
+  },
+  "hit_3": {
+    "file": "assets/voice/aya/hit_3.mp3",
+    "text": "ふんっ、そんな貧弱な拳、この気高いお腹には効きませんわ。",
+    "duration": 5.88
+  },
+  "hit_4": {
+    "file": "assets/voice/aya/hit_4.mp3",
+    "text": "きゃっ…！ どこを触っているのっ！",
+    "duration": 3.0
+  },
+  "hit_5": {
+    "file": "assets/voice/aya/hit_5.mp3",
+    "text": "まあ、なんて野蛮なのかしら。",
+    "duration": 2.95
+  },
+  "heavy_1": {
+    "file": "assets/voice/aya/heavy_1.mp3",
+    "text": "痛っ…！ 幹部の私に手を上げるなんて、万死に値しますわよっ！",
+    "duration": 6.64
+  },
+  "heavy_2": {
+    "file": "assets/voice/aya/heavy_2.mp3",
+    "text": "なっ…！？ この完璧な私が、たじろぐなんてっ…！",
+    "duration": 4.44
+  },
+  "heavy_3": {
+    "file": "assets/voice/aya/heavy_3.mp3",
+    "text": "お止めなさいっ！ 高貴なお腹に傷がついたらどうするのっ！",
+    "duration": 4.7
+  },
+  "heavy_4": {
+    "file": "assets/voice/aya/heavy_4.mp3",
+    "text": "うあっ…！ ま、まだまだ余裕ですわっ…！",
+    "duration": 4.81
+  },
+  "slap_wu_1": {
+    "file": "assets/voice/aya/slap_wu_1.mp3",
+    "text": "頬を張って、礼儀を教えて差し上げますわっ！",
+    "duration": 3.42
+  },
+  "slap_wu_2": {
+    "file": "assets/voice/aya/slap_wu_2.mp3",
+    "text": "お仕置きの時間ですわ。大人しく受けなさいっ！",
+    "duration": 3.84
+  },
+  "slap_wu_3": {
+    "file": "assets/voice/aya/slap_wu_3.mp3",
+    "text": "跪いて受けなさいっ！",
+    "duration": 1.78
+  },
+  "self_slap_1": {
+    "file": "assets/voice/aya/self_slap_1.mp3",
+    "text": "きゃああっ！？ わ、私の自慢の下っ腹を、自分で叩いてしまうなんてっ…！",
+    "duration": 6.9
+  },
+  "self_slap_2": {
+    "file": "assets/voice/aya/self_slap_2.mp3",
+    "text": "なっ…避けたですって！？ 計算外ですわっ…！",
+    "duration": 4.62
+  },
+  "self_slap_3": {
+    "file": "assets/voice/aya/self_slap_3.mp3",
+    "text": "ああっ…高貴なお腹に傷が…こんな屈辱、初めてですわっ…！",
+    "duration": 6.97
+  },
+  "thrust_wu_1": {
+    "file": "assets/voice/aya/thrust_wu_1.mp3",
+    "text": "ご覧なさい、この誇り高き超メタボ下っ腹！ 押し潰されてしまいなさいっ！",
+    "duration": 6.56
+  },
+  "thrust_wu_2": {
+    "file": "assets/voice/aya/thrust_wu_2.mp3",
+    "text": "幹部の風格、その貧相な身体に刻み込んであげますわっ！",
+    "duration": 5.02
+  },
+  "guard_ok_1": {
+    "file": "assets/voice/aya/guard_ok_1.mp3",
+    "text": "あら…防いだですって？ 小癪な真似をしますわね。",
+    "duration": 4.99
+  },
+  "guard_ok_2": {
+    "file": "assets/voice/aya/guard_ok_2.mp3",
+    "text": "結構ですわ。次はガードごと、ぺしゃんこにしてあげます。",
+    "duration": 5.12
+  },
+  "player_hit_1": {
+    "file": "assets/voice/aya/player_hit_1.mp3",
+    "text": "おほほほ！ 当然の報いですわ。",
+    "duration": 2.98
+  },
+  "player_hit_2": {
+    "file": "assets/voice/aya/player_hit_2.mp3",
+    "text": "さあ、私の足元にひれ伏しなさいな。",
+    "duration": 3.79
+  },
+  "phase2": {
+    "file": "assets/voice/aya/phase2.mp3",
+    "text": "ふざけるのも大概にしなさいっ…！ 幹部アヤの本気、覚悟なさいませっ！",
+    "duration": 6.45
+  },
+  "victory_1": {
+    "file": "assets/voice/aya/victory_1.mp3",
+    "text": "そ、そんな…幹部である私が…こんな屈辱を…認めませんわっ…！",
+    "duration": 8.02
+  },
+  "gameover_1": {
+    "file": "assets/voice/aya/gameover_1.mp3",
+    "text": "おほほ…当然の結末ですわ。永遠に、私の気高い下っ腹を崇めていなさい。",
+    "duration": 8.49
+  }
+}

@@ -96,6 +96,11 @@
   let playerMeta = null;
   let faceMeta = null;
   let voiceMeta = null;
+  let ayaVoiceMeta = null; // v14: アヤ専用ボイス（STAGE 2）
+  function activeVoiceMeta() {
+    return (typeof currentStage !== "undefined" && currentStage === 2 && ayaVoiceMeta) ? ayaVoiceMeta : voiceMeta;
+  }
+  function voiceBufKey(k) { return (activeVoiceMeta() === ayaVoiceMeta ? "aya:" : "misa:") + k; }
 
   // ---------- Audio Engine (iPhone Safari Safe WebAudio + HTML5 Fallback) ----------
   const audio = {
@@ -144,7 +149,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=13");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=14");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -155,7 +160,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=13");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=14");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -170,7 +175,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=13";
+      const url = "assets/sfx/player_punch.mp3?v=14";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -182,7 +187,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=13";
+      const url = "assets/sfx/self_slap.mp3?v=14";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -198,24 +203,31 @@
 
     async preloadVoices() {
       if (!voiceMeta || !this.ctx) return;
-      const keys = Object.keys(voiceMeta);
+      const banks = [["misa:", voiceMeta], ["aya:", ayaVoiceMeta]];
       // Decode in small batches so mobile stays snappy
-      for (const k of keys) {
-        if (this.buffers[k]) continue;
+      for (const [pfx, meta] of banks) {
+       if (!meta) continue;
+       for (const k of Object.keys(meta)) {
+        const bk = pfx + k;
+        if (this.buffers[bk]) continue;
         try {
-          const resp = await fetch(voiceMeta[k].file + "?v=13");
+          const resp = await fetch(meta[k].file + "?v=14");
           const arr = await resp.arrayBuffer();
-          this.buffers[k] = await this.ctx.decodeAudioData(arr);
-        } catch (_) {}
+          this.buffers[bk] = await this.ctx.decodeAudioData(arr);
+          } catch (_) {}
+       }
       }
     },
 
     playVoice(key, priority = 1) {
-      if (!voiceMeta || !voiceMeta[key]) return;
+      const vm = activeVoiceMeta();
+      if (!vm || !vm[key]) return;
       const now = performance.now();
       if (now < this.currentVoiceEnd - 150 && priority < this.voicePriority) return;
 
-      const info = voiceMeta[key];
+      const info = vm[key];
+      const bk = voiceBufKey(key);
+      window.__lastVoice = { stage: currentStage, key, file: info.file, text: info.text };
       showSubtitle(info.text, Math.max(1.8, info.duration + 0.45));
 
       if (!this.sfxEnabled) return;
@@ -227,9 +239,9 @@
         this.currentVoiceSrc = null;
       }
 
-      if (this.ctx && this.buffers[key]) {
+      if (this.ctx && this.buffers[bk]) {
         const src = this.ctx.createBufferSource();
-        src.buffer = this.buffers[key];
+        src.buffer = this.buffers[bk];
         const gain = this.ctx.createGain();
         gain.gain.value = 1.05;
         src.connect(gain);
@@ -241,12 +253,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=13");
+        const el = new Audio(info.file + "?v=14");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
-        if (this.ctx && !this.buffers[key]) {
-          fetch(info.file + "?v=13").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[key] = b; }).catch(() => {});
+        if (this.ctx && !this.buffers[bk]) {
+          fetch(info.file + "?v=14").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[bk] = b; }).catch(() => {});
         }
       }
     },
@@ -1049,7 +1061,10 @@
         // Boss slams her OWN giant belly!
         const selfDmg = 320 + (state.bossPhase - 1) * 60;
         state.bossHp = Math.max(0, state.bossHp - selfDmg);
-        state.bossPose = atk.type === "slap_left" ? "boss_self_slap_right" : "boss_self_slap_left";
+        // v14: 振りかぶった側と同じ側の手で自爆ビンタ。
+        // アヤは画像名と画面側が一致（self_slap_left＝画面左の手）。ミサは自爆画像名が画面側と逆なので従来どおり入れ替える。
+        const sameSide = currentStage === 2;
+        state.bossPose = (atk.type === "slap_left") === sameSide ? "boss_self_slap_left" : "boss_self_slap_right";
         state.bossPoseTimer = 0.85;
         state.playerPose = dir > 0 ? "dodge_right" : "dodge_left";
         state.playerPoseTimer = 0.85;
@@ -1879,7 +1894,7 @@
     btnStoryNext.textContent = i === storySeq.length - 1 ? (storyFromTitle ? stageCfg().fightBtn : "タイトルへ戻る") : "次へ ▶";
   }
   // v9/v13: preload story cuts so they never flash white
-  [1, 2, 3, 4].forEach((n) => { ["misa", "aya"].forEach((c) => { const im = new Image(); im.src = "assets/img/story_" + c + "_" + n + ".jpg?v=13"; if (im.decode) im.decode().catch(() => {}); }); });
+  [1, 2, 3, 4].forEach((n) => { ["misa", "aya"].forEach((c) => { const im = new Image(); im.src = "assets/img/story_" + c + "_" + n + ".jpg?v=14"; if (im.decode) im.decode().catch(() => {}); }); });
   function openStory(fromTitle) {
     if (btnStart.disabled) return;
     audio.unlock();
@@ -1956,14 +1971,16 @@
     resize();
     renderer.init();
 
-    const [pm, fm, vm] = await Promise.all([
-      fetch("assets/img/player_meta.json?v=13").then(r => r.json()),
-      fetch("assets/img/face_meta.json?v=13").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=13").then(r => r.json()),
+    const [pm, fm, vm, avm] = await Promise.all([
+      fetch("assets/img/player_meta.json?v=14").then(r => r.json()),
+      fetch("assets/img/face_meta.json?v=14").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=14").then(r => r.json()),
+      fetch("assets/voice/aya/voices.json?v=14").then(r => r.json()).catch(() => null),
     ]);
     playerMeta = pm;
     faceMeta = fm;
     voiceMeta = vm;
+    ayaVoiceMeta = avm;
 
     const entries = Object.entries(IMG_LIST);
     let loaded = 0;
@@ -1977,7 +1994,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=13";
+      img.src = url + "?v=14";
     })));
 
     selectStage(currentStage);
