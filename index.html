@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>メタボリオンを打ち破れ！</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='50'%3E%F0%9F%92%A5%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
   <div id="app">
@@ -76,6 +76,7 @@
           <div class="stage-select" role="tablist" aria-label="ステージ選択">
             <button class="stage-sel-btn on" data-stage="1" type="button">STAGE 1：ミサ</button>
             <button class="stage-sel-btn" data-stage="2" type="button">STAGE 2：アヤ</button>
+            <button class="stage-sel-btn" data-stage="3" type="button">STAGE 3：カオリ</button>
           </div>
           <div class="title-kicker">STAGE 1　メタボリオン幹部・ミサ</div>
           <div class="title-kicker2">悪の組織「メタボリオン」</div>
@@ -101,14 +102,18 @@
         <button id="btn-story-skip" class="story-skip" type="button">スキップ ⏭</button>
         <div class="story-bg" aria-hidden="true"></div>
         <div class="story-cut-stage" aria-hidden="true">
-          <img class="story-cut" data-cut="2" src="assets/img/story_misa_1.jpg?v=15" alt="" draggable="false" />
-          <img class="story-cut" data-cut="3" src="assets/img/story_misa_2.jpg?v=15" alt="" draggable="false" />
-          <img class="story-cut" data-cut="4" src="assets/img/story_misa_3.jpg?v=15" alt="" draggable="false" />
-          <img class="story-cut" data-cut="5" src="assets/img/story_misa_4.jpg?v=15" alt="" draggable="false" />
-          <img class="story-cut aya-img" data-cut="a1" src="assets/img/story_aya_1.jpg?v=15" alt="" draggable="false" />
-          <img class="story-cut aya-img" data-cut="a2" src="assets/img/story_aya_2.jpg?v=15" alt="" draggable="false" />
-          <img class="story-cut aya-img" data-cut="a3" src="assets/img/story_aya_3.jpg?v=15" alt="" draggable="false" />
-          <img class="story-cut aya-img" data-cut="a4" src="assets/img/story_aya_4.jpg?v=15" alt="" draggable="false" />
+          <img class="story-cut" data-cut="2" src="assets/img/story_misa_1.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut" data-cut="3" src="assets/img/story_misa_2.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut" data-cut="4" src="assets/img/story_misa_3.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut" data-cut="5" src="assets/img/story_misa_4.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut aya-img" data-cut="a1" src="assets/img/story_aya_1.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut aya-img" data-cut="a2" src="assets/img/story_aya_2.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut aya-img" data-cut="a3" src="assets/img/story_aya_3.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut aya-img" data-cut="a4" src="assets/img/story_aya_4.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut kaori-img" data-cut="k1" src="assets/img/story_kaori_1.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut kaori-img" data-cut="k2" src="assets/img/story_kaori_2.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut kaori-img" data-cut="k3" src="assets/img/story_kaori_3.jpg?v=16" alt="" draggable="false" />
+          <img class="story-cut kaori-img" data-cut="k4" src="assets/img/story_kaori_4.jpg?v=16" alt="" draggable="false" />
         </div>
         <div class="story-card">
           <div class="story-slides">
@@ -168,6 +173,30 @@
                 <p class="story-text bubble-text">「ミサみたいに甘く見ないでよね？ 次はアンタをこのお腹でたっぷり可愛がってあげる！」</p>
               </div>
             </section>
+            <section class="story-slide story-cut-slide" data-i="k1" data-stage="3" data-cut="k1">
+              <div class="story-bubble">
+                <div class="bubble-name"><span class="bubble-who">カオリ</span><span class="bubble-stage">STAGE 3：幹部・カオリ登場</span></div>
+                <p class="story-text bubble-text">「うふふ…見てちょうだい。街の人たちをたぁくさん飲み込んだら、お腹の中でまだボコボコ暴れてるの。くすぐったくて、たまらないわぁ♪」</p>
+              </div>
+            </section>
+            <section class="story-slide story-cut-slide" data-i="k2" data-stage="3" data-cut="k2">
+              <div class="story-bubble">
+                <div class="bubble-name"><span class="bubble-who">カオリ</span><span class="bubble-stage">STAGE 3：幹部・カオリ</span></div>
+                <p class="story-text bubble-text">「あらあら、まだ元気なの？ なら両手でぐぅっと押し込んであげる……ほら、どんどん消化が早まっていくでしょう？ ふふっ♪」</p>
+              </div>
+            </section>
+            <section class="story-slide story-cut-slide" data-i="k3" data-stage="3" data-cut="k3">
+              <div class="story-bubble">
+                <div class="bubble-name"><span class="bubble-who">カオリ</span><span class="bubble-stage">STAGE 3：幹部・カオリ</span></div>
+                <p class="story-text bubble-text">「はぁぁ……♪ すっかり消化しきって、お腹もこんなにすべすべ。ああ、満たされてうっとりしちゃうわ……♡」</p>
+              </div>
+            </section>
+            <section class="story-slide story-cut-slide" data-i="k4" data-stage="3" data-cut="k4">
+              <div class="story-bubble">
+                <div class="bubble-name"><span class="bubble-who">カオリ</span><span class="bubble-stage">STAGE 3：幹部・カオリ</span></div>
+                <p class="story-text bubble-text">「ミサとアヤを倒したっていう生意気な青年は、アンタね？ 幹部の中ではアヤの次に強い私よ……うふふ、覚悟なさい。次は、アンタの番よ」</p>
+              </div>
+            </section>
           </div>
           <div class="story-foot">
             <div class="story-dots"><span class="on"></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -195,6 +224,6 @@
       </div>
     </div>
   </div>
-  <script src="game.js?v=15"></script>
+  <script src="game.js?v=16"></script>
 </body>
 </html>

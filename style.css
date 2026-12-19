@@ -633,7 +633,7 @@ html, body {
 }
 #overlay-story .story-bg {
   position: absolute; inset: 0; opacity: 0;
-  background: url("assets/img/boss_title.png?v=15") center 8% / cover no-repeat;
+  background: url("assets/img/boss_title.png?v=16") center 8% / cover no-repeat;
   transition: opacity 0.5s ease; pointer-events: none;
 }
 
@@ -784,3 +784,20 @@ html, body {
 #overlay-story.aya-cut .story-dots span.on { background: #ffb02e; box-shadow: 0 0 8px rgba(255, 176, 46, 0.9); }
 #overlay-story.aya-cut .bubble-text { color: #2e1a05; }
 .next-stage-btn { background: linear-gradient(135deg, #ff8a1f, #ffc93d) !important; color: #3a1d00 !important; margin-bottom: 6px; }
+
+/* ===== v16: STAGE 3 Kaori (stage select x3 + pink/rose story theme) ===== */
+.stage-select { gap: 5px; }
+.stage-sel-btn { padding: 6px 4px; font-size: 11.5px; letter-spacing: 0.01em; white-space: nowrap; max-width: none; }
+.stage-sel-btn[data-stage="3"].on { background: linear-gradient(135deg, #ff4fa3, #ff8fc4); color: #fff; border-color: #ffd1e6; box-shadow: 0 2px 10px rgba(255, 90, 170, 0.55); }
+#overlay-story[data-slide="k1"] .story-cut[data-cut="k1"],
+#overlay-story[data-slide="k2"] .story-cut[data-cut="k2"],
+#overlay-story[data-slide="k3"] .story-cut[data-cut="k3"],
+#overlay-story[data-slide="k4"] .story-cut[data-cut="k4"] { opacity: 1; }
+#overlay-story.kaori-cut .story-bubble { border-color: #e0458f; box-shadow: 0 4px 16px rgba(224, 69, 143, 0.34); background: #fff5fa; }
+#overlay-story.kaori-cut .story-bubble::before { border-color: transparent transparent #e0458f transparent; }
+#overlay-story.kaori-cut .story-bubble::after { border-color: transparent transparent #fff5fa transparent; }
+#overlay-story.kaori-cut .bubble-who { background: linear-gradient(135deg, #d6287f, #ff6fb3); color: #fff; }
+#overlay-story.kaori-cut .bubble-stage { background: #3a0a26; color: #ffc2e0; border-color: rgba(255, 120, 185, 0.65); }
+#overlay-story.kaori-cut .story-dots span.on { background: #ff5cab; box-shadow: 0 0 8px rgba(255, 92, 171, 0.9); }
+#overlay-story.kaori-cut .bubble-text { color: #3a0f26; }
+.next-stage-btn[data-next="3"] { background: linear-gradient(135deg, #ff4fa3, #ff8fc4) !important; color: #fff !important; }
