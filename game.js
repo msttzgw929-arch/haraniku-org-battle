@@ -149,7 +149,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=14");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=15");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -160,7 +160,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=14");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=15");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -175,7 +175,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=14";
+      const url = "assets/sfx/player_punch.mp3?v=15";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -187,7 +187,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=14";
+      const url = "assets/sfx/self_slap.mp3?v=15";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -211,7 +211,7 @@
         const bk = pfx + k;
         if (this.buffers[bk]) continue;
         try {
-          const resp = await fetch(meta[k].file + "?v=14");
+          const resp = await fetch(meta[k].file + "?v=15");
           const arr = await resp.arrayBuffer();
           this.buffers[bk] = await this.ctx.decodeAudioData(arr);
           } catch (_) {}
@@ -253,12 +253,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=14");
+        const el = new Audio(info.file + "?v=15");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[bk]) {
-          fetch(info.file + "?v=14").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[bk] = b; }).catch(() => {});
+          fetch(info.file + "?v=15").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[bk] = b; }).catch(() => {});
         }
       }
     },
@@ -1894,7 +1894,7 @@
     btnStoryNext.textContent = i === storySeq.length - 1 ? (storyFromTitle ? stageCfg().fightBtn : "タイトルへ戻る") : "次へ ▶";
   }
   // v9/v13: preload story cuts so they never flash white
-  [1, 2, 3, 4].forEach((n) => { ["misa", "aya"].forEach((c) => { const im = new Image(); im.src = "assets/img/story_" + c + "_" + n + ".jpg?v=14"; if (im.decode) im.decode().catch(() => {}); }); });
+  [1, 2, 3, 4].forEach((n) => { ["misa", "aya"].forEach((c) => { const im = new Image(); im.src = "assets/img/story_" + c + "_" + n + ".jpg?v=15"; if (im.decode) im.decode().catch(() => {}); }); });
   function openStory(fromTitle) {
     if (btnStart.disabled) return;
     audio.unlock();
@@ -1972,10 +1972,10 @@
     renderer.init();
 
     const [pm, fm, vm, avm] = await Promise.all([
-      fetch("assets/img/player_meta.json?v=14").then(r => r.json()),
-      fetch("assets/img/face_meta.json?v=14").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=14").then(r => r.json()),
-      fetch("assets/voice/aya/voices.json?v=14").then(r => r.json()).catch(() => null),
+      fetch("assets/img/player_meta.json?v=15").then(r => r.json()),
+      fetch("assets/img/face_meta.json?v=15").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=15").then(r => r.json()),
+      fetch("assets/voice/aya/voices.json?v=15").then(r => r.json()).catch(() => null),
     ]);
     playerMeta = pm;
     faceMeta = fm;
@@ -1994,7 +1994,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=14";
+      img.src = url + "?v=15";
     })));
 
     selectStage(currentStage);
