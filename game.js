@@ -88,6 +88,10 @@
     kaori_self_slap_left_arm: "assets/img/kaori_self_slap_left_arm.png",
     kaori_self_slap_right_arm: "assets/img/kaori_self_slap_right_arm.png",
     kaori_ko: "assets/img/kaori_ko.png",
+    minion_battle: "assets/img/minion_battle.png",
+    minion_hit_right: "assets/img/minion_hit_right.png",
+    minion_hit_left: "assets/img/minion_hit_left.png",
+    minion_thrust: "assets/img/minion_thrust.png",
     player_idle: "assets/img/player.png",
     player_right: "assets/img/player_punch_right.png",
     player_left: "assets/img/player_punch_left.png",
@@ -166,7 +170,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=18");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=19");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -177,7 +181,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=18");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=19");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -192,7 +196,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=18";
+      const url = "assets/sfx/player_punch.mp3?v=19";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -204,7 +208,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=18";
+      const url = "assets/sfx/self_slap.mp3?v=19";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -228,7 +232,7 @@
         const bk = pfx + k;
         if (this.buffers[bk]) continue;
         try {
-          const resp = await fetch(meta[k].file + "?v=18");
+          const resp = await fetch(meta[k].file + "?v=19");
           const arr = await resp.arrayBuffer();
           this.buffers[bk] = await this.ctx.decodeAudioData(arr);
           } catch (_) {}
@@ -270,12 +274,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=18");
+        const el = new Audio(info.file + "?v=19");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[bk]) {
-          fetch(info.file + "?v=18").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[bk] = b; }).catch(() => {});
+          fetch(info.file + "?v=19").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[bk] = b; }).catch(() => {});
         }
       }
     },
@@ -482,6 +486,39 @@
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
       osc.connect(g); g.connect(this.ctx.destination);
       osc.start(t); osc.stop(t + 0.28);
+    },
+
+    playMinionLaunch() {
+      if (!this.sfxEnabled || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.25);
+      g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.32);
+      const w = this.ctx.createOscillator(); const wg = this.ctx.createGain();
+      w.type = "triangle"; w.frequency.setValueAtTime(300, t + 0.05); w.frequency.exponentialRampToValueAtTime(2400, t + 0.9);
+      wg.gain.setValueAtTime(0.0001, t + 0.05); wg.gain.exponentialRampToValueAtTime(0.16, t + 0.2); wg.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+      w.connect(wg); wg.connect(this.ctx.destination); w.start(t + 0.05); w.stop(t + 1.15);
+      const k = this.ctx.createOscillator(); const kg = this.ctx.createGain();
+      k.type = "sine"; k.frequency.setValueAtTime(2100, t + 1.05); k.frequency.exponentialRampToValueAtTime(3200, t + 1.2);
+      kg.gain.setValueAtTime(0.0001, t + 1.05); kg.gain.exponentialRampToValueAtTime(0.12, t + 1.08); kg.gain.exponentialRampToValueAtTime(0.001, t + 1.3);
+      k.connect(kg); kg.connect(this.ctx.destination); k.start(t + 1.05); k.stop(t + 1.32);
+    },
+
+    playMinionImpact() {
+      if (!this.sfxEnabled || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.45);
+      g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + 0.52);
+      const len = Math.floor(this.ctx.sampleRate * 0.3);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+      const n = this.ctx.createBufferSource(); n.buffer = buf;
+      const ng = this.ctx.createGain(); ng.gain.setValueAtTime(0.5, t);
+      n.connect(ng); ng.connect(this.ctx.destination); n.start(t);
     },
 
     playWarning() {
@@ -976,6 +1013,22 @@
 
   // ---------- HUD Updates ----------
   function updateHUD() {
+    if (typeof minionActive === "function" && minionActive() && state.minion.phase !== "bossintro") {
+      const m = state.minion;
+      const mPct = Math.max(0, (m.hp / m.maxHp) * 100);
+      bossHpFill.style.width = mPct + "%";
+      bossHpTrail.style.width = mPct + "%";
+      bossHpText.textContent = Math.ceil(m.hp) + " / " + m.maxHp;
+      const pPct0 = Math.max(0, (state.playerHp / PLAYER_MAX_HP) * 100);
+      playerHpFill.style.width = pPct0 + "%";
+      playerHpText.textContent = Math.ceil(state.playerHp) + " / " + PLAYER_MAX_HP;
+      playerHpWrap.classList.toggle("low", state.playerHp <= 45);
+      const spPct0 = Math.min(100, Math.floor(state.sp));
+      spFill.style.width = spPct0 + "%";
+      spText.textContent = spPct0 + "%";
+      btnSpecial.classList.toggle("hidden", state.mode !== "battle" || spPct0 < 100 || state.specialRushHits > 0);
+      return;
+    }
     const bPct = Math.max(0, (state.bossHp / BOSS_MAX_HP) * 100);
     bossHpFill.style.width = bPct + "%";
     bossHpTrail.style.width = bPct + "%";
@@ -996,6 +1049,7 @@
   // ---------- Player Actions ----------
   function doPunch(u = 0.5, v = 0.55, isSpecial = false) {
     if (state.mode !== "battle") return;
+    if (minionActive()) { punchMinion(u, v, isSpecial); return; }
     if (!isSpecial && state.punchCooldown > 0) return;
     if (!isSpecial && state.dodgeTimer > 0.12) return;
 
@@ -1296,8 +1350,8 @@
     resize();
     updateHUD();
 
-    audio.playVoice(Math.random() < 0.5 ? "start_1" : "start_2", 5);
     audio.startBgm();
+    startMinionWave();
   }
 
   function endBattle(victory) {
@@ -1398,6 +1452,7 @@
     }
 
     if (state.mode !== "battle") return;
+    if (minionActive()) { updateMinion(dt); return; }
 
     // Timers
     if (state.punchCooldown > 0) state.punchCooldown -= dt;
@@ -1582,6 +1637,10 @@
   function render() {
     if (state.mode === "victory" && images[koKey()]) {
       renderKoScene();
+      return;
+    }
+    if (state.mode === "battle" && minionActive()) {
+      renderMinionScene();
       return;
     }
     const gl = renderer.gl;
@@ -1829,6 +1888,416 @@
   btnGuard.addEventListener("pointerdown", (e) => { e.stopPropagation(); audio.unlock(); doGuard(); });
   btnSpecial.addEventListener("pointerdown", (e) => { e.stopPropagation(); audio.unlock(); doSpecialRush(); });
 
+  // ---------- v19: メタボリオン手下女性ウェーブ（各幹部戦の前） ----------
+  const MINION_COUNT = 3;
+  const MINION_MAX_HP = 84;        // 数発（3〜4発）で倒せる低体力
+  const MINION_WINDUP = 1.35;      // ガード不能・下っ腹プレスの溜め時間
+  const MINION_LAUNCH_DUR = 1.3;
+  function minionActive() { return !!(state.minion && state.minion.active); }
+
+  function setMinionHud() {
+    const tag = document.querySelector(".boss-tag");
+    const m = state.minion;
+    if (!tag || !m) return;
+    if (m.active && m.phase !== "bossintro") tag.textContent = "STAGE " + currentStage + "｜メタボリオン手下 " + Math.min(m.idx + 1, m.total) + "/" + m.total;
+    else tag.textContent = stageCfg().hudTag;
+  }
+
+  function spawnMinion(idx) {
+    const m = state.minion;
+    m.idx = idx;
+    m.hp = MINION_MAX_HP;
+    m.phase = "enter";
+    m.t = 0;
+    m.pose = "minion_battle";
+    m.poseTimer = 0;
+    m.attackTimer = 2.3 + Math.random() * 0.6;
+    m.wu = 0;
+    m.launchT = 0;
+    m.launchDir = idx % 2 === 0 ? 1 : -1;
+    m.enterDir = idx % 2 === 0 ? -1 : 1;
+    state.attack = null;
+    clearWarningUI();
+    setMinionHud();
+    updateHUD();
+  }
+
+  function startMinionWave() {
+    state.minion = { active: true, idx: 0, total: MINION_COUNT, hp: MINION_MAX_HP, maxHp: MINION_MAX_HP,
+      phase: "enter", t: 0, pose: "minion_battle", poseTimer: 0, attackTimer: 2.5, wu: 0,
+      launchT: 0, launchDir: 1, enterDir: -1, flash: 0, hitShake: 0, introT: 0 };
+    state.bossHp = BOSS_MAX_HP;
+    spawnMinion(0);
+    phaseBadge.textContent = "手下襲来";
+    phaseBadge.className = "phase-badge";
+    window.__minion = state.minion;
+  }
+
+  function beginBossIntro() {
+    const m = state.minion;
+    m.phase = "bossintro";
+    m.introT = 0;
+    state.bossPose = "boss_battle";
+    state.goldFlash = 0.9;
+    state.shake = Math.max(state.shake, 8);
+    clearWarningUI();
+    setMinionHud();
+    updateHUD();
+  }
+
+  function finishMinionWave() {
+    const m = state.minion;
+    m.active = false;
+    m.phase = "done";
+    state.bossHp = BOSS_MAX_HP;
+    state.bossPhase = 1;
+    state.bossPose = "boss_battle";
+    state.attack = null;
+    state.attackCooldown = 2.6 * stageCfg().speed;
+    phaseBadge.textContent = "PHASE 1";
+    phaseBadge.className = "phase-badge";
+    clearWarningUI();
+    setMinionHud();
+    audio.playVoice(Math.random() < 0.5 ? "start_1" : "start_2", 5);
+    updateHUD();
+  }
+
+  function launchMinion() {
+    const m = state.minion;
+    m.phase = "launch";
+    m.launchT = 0;
+    m.pose = "minion_hit_right"; // 気絶した顔のまま彼方へ
+    m.wu = 0;
+    clearWarningUI();
+    state.goldFlash = 0.8;
+    state.shake = Math.max(state.shake, 14);
+    audio.playMinionLaunch();
+    updateHUD();
+  }
+
+  function punchMinion(u, v, isSpecial) {
+    const m = state.minion;
+    if (!m) return;
+    if (m.phase !== "fight" && m.phase !== "windup" && m.phase !== "strike") return;
+    if (m.phase === "strike") return; // プレス演出中は次の行動待ち
+    if (!isSpecial && state.punchCooldown > 0) return;
+    state.punchCooldown = 0.085;
+    const hand = state.nextHand;
+    state.nextHand = hand === "right" ? "left" : "right";
+    const isCrit = isSpecial || Math.random() < 0.16;
+    const dmg = Math.round((isSpecial ? 30 : 22 + Math.floor(Math.random() * 6)) * (isCrit ? 1.4 : 1));
+    m.hp = Math.max(0, m.hp - dmg);
+    state.combo++;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+    state.comboTimer = 2.1;
+    if (!isSpecial) state.sp = Math.min(100, state.sp + (isCrit ? 6.5 : 4.2));
+    state.playerPose = hand;
+    state.playerPoseTimer = 0.165;
+    state.playerOffsetX = hand === "right" ? 10 : -10;
+    state.playerOffsetY = -14;
+    m.flash = isCrit ? 1.0 : 0.7;
+    m.hitShake = 1;
+    state.shake = Math.max(state.shake, isCrit ? 9 : 5);
+    audio.playBellyPunch(isCrit);
+    spawnHitFX(u, v, dmg, isCrit, isCrit ? "CRIT!" : null);
+    if (m.hp <= 0) {
+      launchMinion();
+      return;
+    }
+    m.pose = hand === "right" ? "minion_hit_right" : "minion_hit_left";
+    m.poseTimer = 0.2;
+    if (m.phase === "windup") {
+      // 殴って怯ませるとガード不能プレスを中断できる
+      m.phase = "fight";
+      m.wu = 0;
+      m.attackTimer = 1.5;
+      clearWarningUI();
+    }
+    updateHUD();
+  }
+
+  function updateMinion(dt) {
+    const m = state.minion;
+    if (state.punchCooldown > 0) state.punchCooldown -= dt;
+    if (state.guardActiveTimer > 0) state.guardActiveTimer -= dt;
+    if (state.guardCooldown > 0) state.guardCooldown -= dt;
+    if (state.dodgeTimer > 0) state.dodgeTimer -= dt;
+    if (state.comboTimer > 0) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) { state.combo = 0; updateHUD(); }
+    }
+    if (state.playerPoseTimer > 0) {
+      state.playerPoseTimer -= dt;
+      if (state.playerPoseTimer <= 0) state.playerPose = "idle";
+    }
+    state.playerOffsetX *= Math.exp(-dt * 10);
+    state.playerOffsetY *= Math.exp(-dt * 14);
+    m.flash = Math.max(0, m.flash - dt * 4.5);
+    m.hitShake *= Math.exp(-dt * 12);
+    if (m.poseTimer > 0) {
+      m.poseTimer -= dt;
+      if (m.poseTimer <= 0 && m.phase !== "launch" && m.phase !== "strike") m.pose = "minion_battle";
+    }
+
+    if (state.specialRushHits > 0) {
+      state.specialRushTimer -= dt;
+      if (state.specialRushTimer <= 0) {
+        state.specialRushHits--;
+        state.specialRushTimer = 0.095;
+        doPunch(0.42 + Math.random() * 0.16, 0.52 + Math.random() * 0.08, true);
+      }
+    }
+
+    m.t += dt;
+    if (m.phase === "enter") {
+      if (m.t >= 0.55) { m.phase = "fight"; m.t = 0; }
+    } else if (m.phase === "fight") {
+      m.attackTimer -= dt;
+      if (m.attackTimer <= 0) {
+        m.phase = "windup";
+        m.wu = 0;
+        clearWarningUI(); // ガード不能攻撃：ガードボタンは光らせない
+        audio.playWarning();
+      }
+    } else if (m.phase === "windup") {
+      m.wu += dt;
+      if (m.wu >= MINION_WINDUP) {
+        // ガード不能の下っ腹プレス発動（ガードしていても防げない）
+        m.phase = "strike";
+        m.t = 0;
+        m.pose = "minion_thrust";
+        clearWarningUI();
+        state.shake = 30;
+        audio.playMinionImpact();
+        damagePlayer(Math.round(18 * stageCfg().dmg), "ガード不能！下っ腹プレス直撃！");
+      }
+    } else if (m.phase === "strike") {
+      if (m.t >= 0.7 && state.mode === "battle") {
+        m.phase = "fight";
+        m.t = 0;
+        m.pose = "minion_battle";
+        m.attackTimer = 2.2 + Math.random() * 0.7;
+      }
+    } else if (m.phase === "launch") {
+      m.launchT += dt;
+      if (m.launchT >= MINION_LAUNCH_DUR) {
+        if (m.idx + 1 < m.total) spawnMinion(m.idx + 1);
+        else beginBossIntro();
+      }
+    } else if (m.phase === "bossintro") {
+      m.introT += dt;
+      if (m.introT >= 0.9) finishMinionWave();
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt * 2.4;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.rings.length - 1; i >= 0; i--) {
+      const r = state.rings[i];
+      r.r += (r.maxR - r.r) * Math.min(1, dt * 14); r.life -= dt * 3.1;
+      if (r.life <= 0) state.rings.splice(i, 1);
+    }
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.y += pop.vy * dt; pop.vy *= Math.exp(-dt * 3.5); pop.life -= dt * 1.45;
+      if (pop.life <= 0) state.popups.splice(i, 1);
+    }
+  }
+
+  function drawPlayerOnFx() {
+    if (!playerMeta) return;
+    const pKey = state.playerPose;
+    const pm = playerMeta[pKey] || playerMeta.idle;
+    const img = images["player_" + pKey] || images.player_idle;
+    if (!img) return;
+    const bobY = pKey === "idle" ? Math.sin(state.time * 4.2) * 5 : 0;
+    const x = stageRect.x + ((pm.x + state.playerOffsetX) / STAGE_W) * stageRect.w;
+    const y = stageRect.y + ((pm.y + state.playerOffsetY + bobY) / STAGE_H) * stageRect.h;
+    fxCtx.drawImage(img, x, y, (pm.w / STAGE_W) * stageRect.w, (pm.h / STAGE_H) * stageRect.h);
+  }
+
+  function drawMinionLaunch(img, m) {
+    const p = Math.min(1, m.launchT / MINION_LAUNCH_DUR);
+    const cx0 = stageRect.x + stageRect.w * 0.5;
+    const cy0 = stageRect.y + stageRect.h * 0.5;
+    const dir = m.launchDir;
+    const scaleAt = (q) => Math.max(0.04, 1 - 0.94 * Math.pow(q, 0.85));
+    const posAt = (q) => {
+      const e = 1 - Math.pow(1 - q, 1.6);
+      return {
+        x: cx0 + dir * stageRect.w * 0.40 * e,
+        y: cy0 - stageRect.h * 0.80 * e + stageRect.h * 0.10 * q * q,
+      };
+    };
+    if (p < 0.18) {
+      const q = p / 0.18;
+      fxCtx.beginPath();
+      fxCtx.arc(cx0, cy0 + stageRect.h * 0.12, 30 + 260 * q, 0, Math.PI * 2);
+      fxCtx.strokeStyle = "rgba(255,255,255," + (0.9 * (1 - q)) + ")";
+      fxCtx.lineWidth = 14 * (1 - q) + 2;
+      fxCtx.stroke();
+    }
+    for (let k = 6; k >= 1; k--) {
+      const q = p - k * 0.035;
+      if (q <= 0) continue;
+      const c = posAt(q), sc = scaleAt(q);
+      fxCtx.save();
+      fxCtx.globalAlpha = 0.28 * (1 - k / 7) * (1 - p * 0.5);
+      fxCtx.translate(c.x, c.y);
+      fxCtx.rotate(dir * q * Math.PI * 5.0);
+      fxCtx.scale(sc, sc);
+      fxCtx.drawImage(img, -stageRect.w / 2, -stageRect.h / 2, stageRect.w, stageRect.h);
+      fxCtx.restore();
+    }
+    const c = posAt(p), sc = scaleAt(p);
+    const ease = 1 - Math.pow(1 - p, 1.6);
+    fxCtx.save();
+    fxCtx.globalAlpha = p > 0.85 ? Math.max(0, (1 - p) / 0.15) : 1;
+    fxCtx.translate(c.x, c.y);
+    fxCtx.rotate(dir * ease * Math.PI * 5.0);
+    fxCtx.scale(sc, sc);
+    fxCtx.drawImage(img, -stageRect.w / 2, -stageRect.h / 2, stageRect.w, stageRect.h);
+    fxCtx.restore();
+    if (p > 0.82) {
+      const q = (p - 0.82) / 0.18;
+      const R = 46 * Math.sin(q * Math.PI);
+      fxCtx.save();
+      fxCtx.strokeStyle = "rgba(255,250,210," + Math.sin(q * Math.PI) + ")";
+      fxCtx.lineWidth = 4;
+      fxCtx.beginPath();
+      fxCtx.moveTo(c.x - R, c.y); fxCtx.lineTo(c.x + R, c.y);
+      fxCtx.moveTo(c.x, c.y - R); fxCtx.lineTo(c.x, c.y + R);
+      fxCtx.stroke();
+      fxCtx.restore();
+    }
+  }
+
+  function renderMinionScene() {
+    const m = state.minion;
+    const gl = renderer.gl;
+    const { sx, sy, cx, cy } = stageToClipScale();
+    const bgS = bgCoverScale();
+    const shakeX = (Math.random() - 0.5) * state.shake * 2;
+    const shakeY = (Math.random() - 0.5) * state.shake * 2;
+    const shClipX = (shakeX / viewW) * 2;
+    const shClipY = -(shakeY / viewH) * 2;
+    const breathY = Math.sin(state.time * 1.15) * 0.0075;
+
+    let slideU = 0;
+    if (m.phase === "enter") {
+      const q = Math.min(1, m.t / 0.55);
+      slideU = m.enterDir * (1 - q) * (1 - q) * 1.3;
+    }
+    const hitOff = Math.sin(state.time * 70) * 0.012 * m.hitShake;
+    const launching = m.phase === "launch";
+    const intro = m.phase === "bossintro";
+
+    if (gl) {
+      gl.clearColor(0.06, 0.08, 0.12, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      renderer.drawQuad("bg", shClipX * 0.3, shClipY * 0.3, bgS.sx, bgS.sy, 0);
+
+      if (intro) {
+        const q = Math.min(1, m.introT / 0.7);
+        const off = (1 - q) * (1 - q) * 1.4;
+        renderer.drawQuad("boss_battle", cx + shClipX + off * sx * 2, cy + shClipY + breathY * sy * 2, sx, sy, (1 - q) * 0.8);
+      } else if (!launching) {
+        const wuPulse = m.phase === "windup" ? Math.sin(m.wu * 40) * 0.006 * (m.wu / MINION_WINDUP) : 0;
+        const strikeScale = m.phase === "strike" ? 1 + 0.05 * Math.max(0, 1 - m.t / 0.25) : 1;
+        renderer.drawQuad(m.pose,
+          cx + shClipX + (slideU + hitOff + wuPulse) * sx * 2,
+          cy + shClipY + breathY * sy * 2,
+          sx * strikeScale, sy * strikeScale, m.flash);
+      }
+
+      if (playerMeta && !launching) {
+        const pKey = state.playerPose;
+        const pm = playerMeta[pKey] || playerMeta.idle;
+        const texKey = "player_" + pKey;
+        const bobY = pKey === "idle" ? Math.sin(state.time * 4.2) * 5 : 0;
+        const pxCenterU = (pm.x + pm.w * 0.5 + state.playerOffsetX) / STAGE_W;
+        const pyCenterV = (pm.y + pm.h * 0.5 + state.playerOffsetY + bobY) / STAGE_H;
+        renderer.drawQuad(texKey, cx + shClipX + (pxCenterU * 2 - 1) * sx, cy + shClipY + (1 - pyCenterV * 2) * sy,
+          (pm.w / STAGE_W) * sx, (pm.h / STAGE_H) * sy, 0);
+      }
+    }
+
+    fxCtx.save();
+    fxCtx.scale(dpr, dpr);
+    fxCtx.clearRect(0, 0, viewW, viewH);
+
+    if (launching && images.minion_hit_right) {
+      drawMinionLaunch(images.minion_hit_right, m);
+      drawPlayerOnFx();
+    }
+
+    // ガード不能プレスの予告：赤い警告リング（文字なし・ガード誘導なし）
+    if (m.phase === "windup") {
+      const prog = Math.min(1, m.wu / MINION_WINDUP);
+      const c = stageUVToCanvas(0.50, 0.60);
+      const outerR = 150 * (1 - prog * 0.68);
+      const pulse = 0.6 + 0.4 * Math.sin(m.wu * 28);
+      fxCtx.beginPath();
+      fxCtx.arc(c.x, c.y, 50, 0, Math.PI * 2);
+      fxCtx.strokeStyle = "rgba(255, 40, 60, " + (0.55 + 0.4 * pulse) + ")";
+      fxCtx.lineWidth = 5;
+      fxCtx.stroke();
+      fxCtx.beginPath();
+      fxCtx.arc(c.x, c.y, outerR, 0, Math.PI * 2);
+      fxCtx.strokeStyle = "#ff1f3d";
+      fxCtx.lineWidth = 8;
+      fxCtx.stroke();
+      const vg = fxCtx.createRadialGradient(viewW / 2, viewH * 0.5, Math.min(viewW, viewH) * 0.35, viewW / 2, viewH * 0.5, Math.max(viewW, viewH) * 0.75);
+      vg.addColorStop(0, "rgba(255,0,30,0)");
+      vg.addColorStop(1, "rgba(255,0,30," + ((0.18 + 0.22 * prog) * pulse) + ")");
+      fxCtx.fillStyle = vg;
+      fxCtx.fillRect(0, 0, viewW, viewH);
+    }
+    if (m.phase === "strike" && m.t < 0.2) {
+      fxCtx.fillStyle = "rgba(255,255,255," + (0.55 * (1 - m.t / 0.2)) + ")";
+      fxCtx.fillRect(0, 0, viewW, viewH);
+    }
+
+    for (const r of state.rings) {
+      fxCtx.beginPath();
+      fxCtx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      fxCtx.strokeStyle = r.color;
+      fxCtx.globalAlpha = Math.max(0, r.life);
+      fxCtx.lineWidth = 4 * r.life;
+      fxCtx.stroke();
+    }
+    fxCtx.globalAlpha = 1;
+    for (const p of state.particles) {
+      fxCtx.globalAlpha = Math.max(0, p.life);
+      fxCtx.fillStyle = p.color;
+      fxCtx.beginPath();
+      fxCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+    fxCtx.globalAlpha = 1;
+
+    if (battleLayout) {
+      const sb = stageRect.y + stageRect.h;
+      const ct = controlsDock.getBoundingClientRect().top - stageWrap.getBoundingClientRect().top;
+      if (sb < ct + 8) {
+        const srcY = sb - 22;
+        const dstBottom = Math.min(viewH, ct + 18);
+        fxCtx.drawImage(glCanvas, 0, Math.round(srcY * dpr), glCanvas.width, Math.max(1, Math.round(dpr)), 0, srcY, viewW, dstBottom - srcY);
+      }
+    }
+    if (state.redFlash > 0.01) {
+      fxCtx.fillStyle = "rgba(255, 25, 65, " + (state.redFlash * 0.42) + ")";
+      fxCtx.fillRect(0, 0, viewW, viewH);
+    }
+    if (state.goldFlash > 0.01) {
+      fxCtx.fillStyle = "rgba(255, 225, 100, " + (state.goldFlash * 0.28) + ")";
+      fxCtx.fillRect(0, 0, viewW, viewH);
+    }
+    fxCtx.restore();
+  }
+
   // ---------- v13/v16: Multi-stage (STAGE 1 ミサ / STAGE 2 アヤ / STAGE 3 カオリ) ----------
   const STAGES = {
     1: {
@@ -1901,6 +2370,7 @@
     state.bossHp = BOSS_MAX_HP;
     const tag = document.querySelector(".boss-tag");
     if (tag) tag.textContent = sc.hudTag;
+    if (state.minion) state.minion.active = false;
     const tk = document.querySelector("#overlay-title .title-kicker");
     if (tk) tk.textContent = sc.titleKicker;
     document.querySelectorAll(".stage-sel-btn").forEach((b) => b.classList.toggle("on", Number(b.dataset.stage) === n));
@@ -1940,7 +2410,7 @@
     btnStoryNext.textContent = i === storySeq.length - 1 ? (storyFromTitle ? stageCfg().fightBtn : "タイトルへ戻る") : "次へ ▶";
   }
   // v9/v13: preload story cuts so they never flash white
-  [1, 2, 3, 4].forEach((n) => { ["misa", "aya", "kaori"].forEach((c) => { const im = new Image(); im.src = "assets/img/story_" + c + "_" + n + ".jpg?v=18"; if (im.decode) im.decode().catch(() => {}); }); });
+  [1, 2, 3, 4].forEach((n) => { ["misa", "aya", "kaori"].forEach((c) => { const im = new Image(); im.src = "assets/img/story_" + c + "_" + n + ".jpg?v=19"; if (im.decode) im.decode().catch(() => {}); }); });
   function openStory(fromTitle) {
     if (btnStart.disabled) return;
     audio.unlock();
@@ -2019,17 +2489,17 @@
     renderer.init();
 
     const [pm, fm, vm, avm] = await Promise.all([
-      fetch("assets/img/player_meta.json?v=18").then(r => r.json()),
-      fetch("assets/img/face_meta.json?v=18").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=18").then(r => r.json()),
-      fetch("assets/voice/aya/voices.json?v=18").then(r => r.json()).catch(() => null),
+      fetch("assets/img/player_meta.json?v=19").then(r => r.json()),
+      fetch("assets/img/face_meta.json?v=19").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=19").then(r => r.json()),
+      fetch("assets/voice/aya/voices.json?v=19").then(r => r.json()).catch(() => null),
     ]);
     playerMeta = pm;
     faceMeta = fm;
     voiceMeta = vm;
     ayaVoiceMeta = avm;
     // v18: カオリ専用ボイス（STAGE 3）
-    try { kaoriVoiceMeta = await fetch("assets/voice/kaori/voices.json?v=18").then(r => r.ok ? r.json() : null); } catch (e) { kaoriVoiceMeta = null; }
+    try { kaoriVoiceMeta = await fetch("assets/voice/kaori/voices.json?v=19").then(r => r.ok ? r.json() : null); } catch (e) { kaoriVoiceMeta = null; }
 
     const entries = Object.entries(IMG_LIST);
     let loaded = 0;
@@ -2043,7 +2513,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=18";
+      img.src = url + "?v=19";
     })));
 
     selectStage(currentStage);
