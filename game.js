@@ -87,6 +87,7 @@
     kaori_self_slap_right: "assets/img/kaori_self_slap_right.png",
     kaori_self_slap_left_arm: "assets/img/kaori_self_slap_left_arm.png",
     kaori_self_slap_right_arm: "assets/img/kaori_self_slap_right_arm.png",
+    kaori_ko: "assets/img/kaori_ko.png",
     player_idle: "assets/img/player.png",
     player_right: "assets/img/player_punch_right.png",
     player_left: "assets/img/player_punch_left.png",
@@ -165,7 +166,7 @@
         this.preloadPunch();
       }
       if (!this.punchEl) {
-        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=17");
+        this.punchEl = new Audio("assets/sfx/player_punch.mp3?v=18");
         this.punchEl.preload = "auto";
       }
       if (this.punchEl && !this.punchPrimed) {
@@ -176,7 +177,7 @@
         } catch (_) {}
       }
       if (!this.selfSlapEl) {
-        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=17");
+        this.selfSlapEl = new Audio("assets/sfx/self_slap.mp3?v=18");
         this.selfSlapEl.preload = "auto";
       }
       if (this.selfSlapEl && !this.selfSlapPrimed) {
@@ -191,7 +192,7 @@
     async preloadPunch() {
       if (this.punchBuf || this.punchLoading || !this.ctx) return;
       this.punchLoading = true;
-      const url = "assets/sfx/player_punch.mp3?v=17";
+      const url = "assets/sfx/player_punch.mp3?v=18";
       try {
         const resp = await fetch(url);
         const arr = await resp.arrayBuffer();
@@ -203,7 +204,7 @@
     async preloadSelfSlap() {
       if (this.selfSlapBuf || this.selfSlapLoading || !this.ctx) return;
       this.selfSlapLoading = true;
-      const url = "assets/sfx/self_slap.mp3?v=17";
+      const url = "assets/sfx/self_slap.mp3?v=18";
       if (!this.selfSlapEl) {
         this.selfSlapEl = new Audio(url);
         this.selfSlapEl.preload = "auto";
@@ -227,7 +228,7 @@
         const bk = pfx + k;
         if (this.buffers[bk]) continue;
         try {
-          const resp = await fetch(meta[k].file + "?v=17");
+          const resp = await fetch(meta[k].file + "?v=18");
           const arr = await resp.arrayBuffer();
           this.buffers[bk] = await this.ctx.decodeAudioData(arr);
           } catch (_) {}
@@ -269,12 +270,12 @@
         };
       } else {
         // Fallback while decoding
-        const el = new Audio(info.file + "?v=17");
+        const el = new Audio(info.file + "?v=18");
         el.volume = 0.95;
         el.play().catch(() => {});
         // Also decode into buffer for next time
         if (this.ctx && !this.buffers[bk]) {
-          fetch(info.file + "?v=17").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[bk] = b; }).catch(() => {});
+          fetch(info.file + "?v=18").then(r => r.arrayBuffer()).then(a => this.ctx.decodeAudioData(a)).then(b => { this.buffers[bk] = b; }).catch(() => {});
         }
       }
     },
@@ -1857,8 +1858,8 @@
       hudTag: "STAGE 3｜幹部・カオリ", titleKicker: "STAGE 3　メタボリオン幹部・カオリ",
       clearKicker: "STAGE 3 CLEAR!", clearTitle: "幹部・カオリを撃破！",
       clearSub: "ミサ、アヤに続き強敵カオリまで打ち破った！メタボリオンのさらなる幹部が待ち受ける…！",
-      // v17: 公式バトルアクション画像（プレイヤー消去済み）を使用。専用KO画像は未提供のため立ち絵を使用。
-      ko: "kaori_battle", fightBtn: "カオリに挑む！", storyCount: 4,
+      // v17: 公式バトルアクション画像（プレイヤー消去済み）を使用。v18: 専用KO画像を使用。
+      ko: "kaori_ko", fightBtn: "カオリに挑む！", storyCount: 4,
       map: {
         boss_title: "kaori_battle", boss_battle: "kaori_battle",
         boss_hit_right: "kaori_hit_right", boss_hit_left: "kaori_hit_left", boss_thrust: "kaori_thrust",
@@ -1939,7 +1940,7 @@
     btnStoryNext.textContent = i === storySeq.length - 1 ? (storyFromTitle ? stageCfg().fightBtn : "タイトルへ戻る") : "次へ ▶";
   }
   // v9/v13: preload story cuts so they never flash white
-  [1, 2, 3, 4].forEach((n) => { ["misa", "aya", "kaori"].forEach((c) => { const im = new Image(); im.src = "assets/img/story_" + c + "_" + n + ".jpg?v=17"; if (im.decode) im.decode().catch(() => {}); }); });
+  [1, 2, 3, 4].forEach((n) => { ["misa", "aya", "kaori"].forEach((c) => { const im = new Image(); im.src = "assets/img/story_" + c + "_" + n + ".jpg?v=18"; if (im.decode) im.decode().catch(() => {}); }); });
   function openStory(fromTitle) {
     if (btnStart.disabled) return;
     audio.unlock();
@@ -2018,16 +2019,17 @@
     renderer.init();
 
     const [pm, fm, vm, avm] = await Promise.all([
-      fetch("assets/img/player_meta.json?v=17").then(r => r.json()),
-      fetch("assets/img/face_meta.json?v=17").then(r => r.json()),
-      fetch("assets/voice/voices.json?v=17").then(r => r.json()),
-      fetch("assets/voice/aya/voices.json?v=17").then(r => r.json()).catch(() => null),
+      fetch("assets/img/player_meta.json?v=18").then(r => r.json()),
+      fetch("assets/img/face_meta.json?v=18").then(r => r.json()),
+      fetch("assets/voice/voices.json?v=18").then(r => r.json()),
+      fetch("assets/voice/aya/voices.json?v=18").then(r => r.json()).catch(() => null),
     ]);
     playerMeta = pm;
     faceMeta = fm;
     voiceMeta = vm;
     ayaVoiceMeta = avm;
-    // v18: カオリ専用ボイス完成後に assets/voice/kaori/voices.json を読み込む
+    // v18: カオリ専用ボイス（STAGE 3）
+    try { kaoriVoiceMeta = await fetch("assets/voice/kaori/voices.json?v=18").then(r => r.ok ? r.json() : null); } catch (e) { kaoriVoiceMeta = null; }
 
     const entries = Object.entries(IMG_LIST);
     let loaded = 0;
@@ -2041,7 +2043,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = url + "?v=17";
+      img.src = url + "?v=18";
     })));
 
     selectStage(currentStage);

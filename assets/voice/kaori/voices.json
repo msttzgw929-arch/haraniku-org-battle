@@ -1,0 +1,142 @@
+{
+  "title_1": {
+    "file": "assets/voice/kaori/title_1.mp3",
+    "text": "うふふ、ようこそ。メタボリオン幹部、カオリよ。ミサやアヤより立派なこの下っ腹、とくとご覧なさい。",
+    "duration": 8.72
+  },
+  "title_2": {
+    "file": "assets/voice/kaori/title_2.mp3",
+    "text": "あら、私に勝てると思っているの？ この超特大の下っ腹で、ぺったんこにしてあげるわ。",
+    "duration": 7.21
+  },
+  "start_1": {
+    "file": "assets/voice/kaori/start_1.mp3",
+    "text": "さあ、ショーの始まりよ。幹部カオリの極上ボディ、存分に味わわせてあげる。",
+    "duration": 6.43
+  },
+  "start_2": {
+    "file": "assets/voice/kaori/start_2.mp3",
+    "text": "アヤまで倒したの？ ふふ、でも私のこのド迫力の下っ腹は、別格よ。",
+    "duration": 6.61
+  },
+  "hit_1": {
+    "file": "assets/voice/kaori/hit_1.mp3",
+    "text": "あんっ…！",
+    "duration": 0.84
+  },
+  "hit_2": {
+    "file": "assets/voice/kaori/hit_2.mp3",
+    "text": "あら、生意気なパンチね。",
+    "duration": 2.17
+  },
+  "hit_3": {
+    "file": "assets/voice/kaori/hit_3.mp3",
+    "text": "うふふ、くすぐったいわ。もっと強くしてみたら？",
+    "duration": 4.05
+  },
+  "hit_4": {
+    "file": "assets/voice/kaori/hit_4.mp3",
+    "text": "ちょっとぉ、私のドレスに触らないでくれる？",
+    "duration": 3.27
+  },
+  "hit_5": {
+    "file": "assets/voice/kaori/hit_5.mp3",
+    "text": "ふふっ、無駄よ。この下っ腹はびくともしないわ。",
+    "duration": 4.39
+  },
+  "heavy_1": {
+    "file": "assets/voice/kaori/heavy_1.mp3",
+    "text": "きゃっ…！ な、なんて力…私の自慢の下っ腹が揺れちゃったじゃない！",
+    "duration": 5.3
+  },
+  "heavy_2": {
+    "file": "assets/voice/kaori/heavy_2.mp3",
+    "text": "うそっ…！？ この私が、こんな子どもに押されるなんて…！",
+    "duration": 4.39
+  },
+  "heavy_3": {
+    "file": "assets/voice/kaori/heavy_3.mp3",
+    "text": "痛っ…！ 幹部を怒らせると、どうなるか分かっているのっ！？",
+    "duration": 4.23
+  },
+  "heavy_4": {
+    "file": "assets/voice/kaori/heavy_4.mp3",
+    "text": "ううっ…！ ま、まだまだよ、私の美しさは揺るがないんだからっ…！",
+    "duration": 5.02
+  },
+  "slap_wu_1": {
+    "file": "assets/voice/kaori/slap_wu_1.mp3",
+    "text": "うふふ、その生意気なほっぺた、真っ赤にしてあげるっ！",
+    "duration": 4.1
+  },
+  "slap_wu_2": {
+    "file": "assets/voice/kaori/slap_wu_2.mp3",
+    "text": "幹部直々のビンタよ。光栄に思いなさいっ！",
+    "duration": 3.53
+  },
+  "slap_wu_3": {
+    "file": "assets/voice/kaori/slap_wu_3.mp3",
+    "text": "じっとしてなさい、すぐに終わるわっ！",
+    "duration": 2.46
+  },
+  "self_slap_1": {
+    "file": "assets/voice/kaori/self_slap_1.mp3",
+    "text": "きゃあああっ！？ い、痛いっ…！ 自分の下っ腹を叩いちゃうなんて、どういうことよっ！？",
+    "duration": 5.07
+  },
+  "self_slap_2": {
+    "file": "assets/voice/kaori/self_slap_2.mp3",
+    "text": "なっ…かわしたの！？ ちょ、ちょっと待ちなさいよっ…！",
+    "duration": 3.6
+  },
+  "self_slap_3": {
+    "file": "assets/voice/kaori/self_slap_3.mp3",
+    "text": "ああっ…私の美しい下っ腹に、ビンタの跡がっ…！ 許さないんだからっ…！",
+    "duration": 5.98
+  },
+  "thrust_wu_1": {
+    "file": "assets/voice/kaori/thrust_wu_1.mp3",
+    "text": "うふふ、ご覧なさい。このステージ最大の超メタボ下っ腹で、押しつぶしてあげるっ！",
+    "duration": 6.48
+  },
+  "thrust_wu_2": {
+    "file": "assets/voice/kaori/thrust_wu_2.mp3",
+    "text": "逃げ場なんてないわよ。私のド迫力ボディ、全身で受け止めなさいっ！",
+    "duration": 5.43
+  },
+  "guard_ok_1": {
+    "file": "assets/voice/kaori/guard_ok_1.mp3",
+    "text": "あら、受け止めたの？ なかなかやるじゃない、褒めてあげるわ。",
+    "duration": 4.7
+  },
+  "guard_ok_2": {
+    "file": "assets/voice/kaori/guard_ok_2.mp3",
+    "text": "うふふ、次は防ぎきれないわよ。覚悟しておきなさい。",
+    "duration": 4.55
+  },
+  "player_hit_1": {
+    "file": "assets/voice/kaori/player_hit_1.mp3",
+    "text": "うふふふっ！ いい気味ね、ざまあないわ。",
+    "duration": 3.29
+  },
+  "player_hit_2": {
+    "file": "assets/voice/kaori/player_hit_2.mp3",
+    "text": "あらあら、もう立てないの？ 哀れな挑戦者さん。",
+    "duration": 4.13
+  },
+  "phase2": {
+    "file": "assets/voice/kaori/phase2.mp3",
+    "text": "もうっ、いい加減にしてっ…！ 幹部カオリの本気のステージ、魅せてあげるわっ！",
+    "duration": 5.64
+  },
+  "victory_1": {
+    "file": "assets/voice/kaori/victory_1.mp3",
+    "text": "そ、そんな…この美しく完璧な私が、負けるなんて…う、嘘よっ…！",
+    "duration": 6.66
+  },
+  "gameover_1": {
+    "file": "assets/voice/kaori/gameover_1.mp3",
+    "text": "うふふ…ショーは終わりよ。私の超特大の下っ腹の前で、永遠にうっとりしていなさい。",
+    "duration": 7.89
+  }
+}
